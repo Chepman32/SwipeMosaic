@@ -4,7 +4,7 @@ import CameraRoll from '@react-native-community/cameraroll';
 import { Platform, Alert } from 'react-native';
 
 export interface ExportOptions {
-  format: 'jpeg' | 'png';
+  format: 'jpeg' | 'png' | 'heic';
   quality: number; // 0-100
   width?: number;
   height?: number;

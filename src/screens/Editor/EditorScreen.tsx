@@ -587,9 +587,6 @@ export default function EditorScreen() {
             ]}
             onPress={() => {}}
           >
-            <Text style={[styles.backgroundCarouselTitle, { color: theme.colors.textMuted }]}>
-              Background color
-            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -789,8 +786,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
+    paddingTop: 20,
+    paddingBottom: 36,
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB',
   },
@@ -801,13 +798,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   backgroundCarousel: {
-    paddingRight: 8,
+    paddingRight: 12,
   },
   backgroundColorSwatch: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    marginRight: 12,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginRight: 14,
     borderWidth: 1,
     borderColor: '#D1D5DB',
   },

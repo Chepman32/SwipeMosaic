@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   ScrollView,
   SafeAreaView,
   Alert,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,8 +21,9 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>;
 
 export default function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { theme, setTheme, isPro } = useUIStore();
+  const { theme, setTheme, isPro, exportFormat, setExportFormat } = useUIStore();
   const { theme: appTheme } = useAppTheme();
+  const [isFormatModalVisible, setIsFormatModalVisible] = useState(false);
 
   const themes: ThemeName[] = ['light', 'dark', 'solar', 'mono'];
 
@@ -51,6 +54,15 @@ export default function SettingsScreen() {
         },
       ],
     );
+  };
+
+  const handleSelectFormat = () => {
+    setIsFormatModalVisible(true);
+  };
+
+  const handlePickFormat = (format: 'jpeg' | 'png' | 'heic') => {
+    setExportFormat(format);
+    setIsFormatModalVisible(false);
   };
 
   return (
@@ -108,18 +120,17 @@ export default function SettingsScreen() {
 
         <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
           <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>Export</Text>
-          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
+          <TouchableOpacity
+            style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}
+            onPress={handleSelectFormat}
+          >
             <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
               Default Format
             </Text>
-            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>JPEG</Text>
-          </View>
-          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
-            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
-              Default Quality
+            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>
+              {exportFormat.toUpperCase()}
             </Text>
-            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>90%</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
@@ -175,6 +186,72 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={isFormatModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsFormatModalVisible(false)}
+      >
+        <Pressable
+          style={[styles.formatModalOverlay, { backgroundColor: appTheme.colors.overlay }]}
+          onPress={() => setIsFormatModalVisible(false)}
+        >
+          <Pressable
+            style={[
+              styles.formatModalCard,
+              {
+                backgroundColor: appTheme.colors.bg,
+                borderColor: appTheme.colors.border,
+              },
+            ]}
+            onPress={() => {}}
+          >
+            <Text style={[styles.formatModalTitle, { color: appTheme.colors.text }]}>
+              Default Format
+            </Text>
+            <Text style={[styles.formatModalSubtitle, { color: appTheme.colors.textMuted }]}>
+              Select export format
+            </Text>
+
+            <View style={[styles.formatOptions, { borderTopColor: appTheme.colors.border }]}>
+              {(['jpeg', 'png', 'heic'] as const).map(format => {
+                const isSelected = exportFormat === format;
+                return (
+                  <TouchableOpacity
+                    key={format}
+                    style={[styles.formatOption, { borderBottomColor: appTheme.colors.border }]}
+                    onPress={() => handlePickFormat(format)}
+                  >
+                    <Text
+                      style={[
+                        styles.formatOptionText,
+                        { color: isSelected ? appTheme.colors.primary : appTheme.colors.text },
+                      ]}
+                    >
+                      {format.toUpperCase()}
+                    </Text>
+                    {isSelected ? (
+                      <Text style={[styles.formatOptionCheck, { color: appTheme.colors.primary }]}>
+                        ✓
+                      </Text>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity
+              style={[styles.formatCancelButton, { borderTopColor: appTheme.colors.border }]}
+              onPress={() => setIsFormatModalVisible(false)}
+            >
+              <Text style={[styles.formatCancelText, { color: appTheme.colors.textMuted }]}>
+                Cancel
+              </Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -292,5 +369,60 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#B91C1C',
+  },
+  formatModalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  formatModalCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  formatModalTitle: {
+    fontSize: 30,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingTop: 24,
+  },
+  formatModalSubtitle: {
+    fontSize: 18,
+    textAlign: 'center',
+    paddingTop: 6,
+    paddingBottom: 20,
+  },
+  formatOptions: {
+    borderTopWidth: 1,
+  },
+  formatOption: {
+    minHeight: 64,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  formatOptionText: {
+    fontSize: 24,
+    fontWeight: '500',
+  },
+  formatOptionCheck: {
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  formatCancelButton: {
+    minHeight: 64,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderTopWidth: 1,
+  },
+  formatCancelText: {
+    fontSize: 22,
+    fontWeight: '600',
   },
 });

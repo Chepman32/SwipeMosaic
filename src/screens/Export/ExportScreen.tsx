@@ -11,6 +11,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useAppTheme } from '../../theme/useAppTheme';
+import { useUIStore } from '../../state/uiStore';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Export'>;
 type ExportRouteProp = RouteProp<RootStackParamList, 'Export'>;
@@ -19,8 +20,9 @@ export default function ExportScreen() {
   const { theme } = useAppTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ExportRouteProp>();
-  const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
-  const [quality, setQuality] = useState(90);
+  const exportFormat = useUIStore(state => state.exportFormat);
+  const [format, setFormat] = useState<'jpeg' | 'png' | 'heic'>(exportFormat);
+  const quality = 100;
 
   const handleExport = async () => {
     // Export logic will be implemented with Skia
@@ -110,6 +112,27 @@ export default function ExportScreen() {
               ]}
             >
               PNG
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.formatButton,
+              { backgroundColor: theme.colors.surfaceAlt },
+              format === 'heic' && [
+                styles.formatButtonActive,
+                { backgroundColor: theme.colors.primary },
+              ],
+            ]}
+            onPress={() => setFormat('heic')}
+          >
+            <Text
+              style={[
+                styles.formatText,
+                { color: theme.colors.textMuted },
+                format === 'heic' && [styles.formatTextActive, { color: theme.colors.bg }],
+              ]}
+            >
+              HEIC
             </Text>
           </TouchableOpacity>
         </View>
