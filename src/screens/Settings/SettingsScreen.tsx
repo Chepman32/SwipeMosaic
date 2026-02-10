@@ -6,34 +6,78 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
 import { ThemeName } from '../../theme/tokens';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>;
 
 export default function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { theme, setTheme, isPro } = useUIStore();
+  const { theme: appTheme } = useAppTheme();
 
   const themes: ThemeName[] = ['light', 'dark', 'solar', 'mono'];
 
+  const handleRemoveAllProjects = () => {
+    Alert.alert(
+      'Remove all projects?',
+      'This will permanently delete all your collages.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove all',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const ProjectService = (await import('../../services/ProjectService')).default;
+              const success = await ProjectService.deleteAllProjects();
+              if (success) {
+                Alert.alert('Done', 'All projects were removed.');
+                navigation.goBack();
+              } else {
+                Alert.alert('Error', 'Failed to remove all projects.');
+              }
+            } catch (error) {
+              console.error('Remove all projects failed:', error);
+              Alert.alert('Error', 'Failed to remove all projects.');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: appTheme.colors.surface }]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: appTheme.colors.bg,
+            borderBottomColor: appTheme.colors.border,
+          },
+        ]}
+      >
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backButton}>←</Text>
+          <Text style={[styles.backButton, { color: appTheme.colors.primary }]}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Settings</Text>
+        <Text style={[styles.title, { color: appTheme.colors.text }]}>Settings</Text>
         <View style={styles.placeholder} />
       </View>
 
       <ScrollView style={styles.content}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Appearance</Text>
+        <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
+          <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>
+            Appearance
+          </Text>
 
           <View style={styles.themeGrid}>
             {themes.map(t => (
@@ -41,11 +85,20 @@ export default function SettingsScreen() {
                 key={t}
                 style={[
                   styles.themeButton,
-                  theme === t && styles.themeButtonActive,
+                  { backgroundColor: appTheme.colors.surfaceAlt },
+                  theme === t && [
+                    styles.themeButtonActive,
+                    { backgroundColor: appTheme.colors.primary },
+                  ],
                 ]}
                 onPress={() => setTheme(t)}
               >
-                <Text style={styles.themeText}>
+                <Text
+                  style={[
+                    styles.themeText,
+                    { color: theme === t ? appTheme.colors.bg : appTheme.colors.textMuted },
+                  ]}
+                >
                   {t.charAt(0).toUpperCase() + t.slice(1)}
                 </Text>
               </TouchableOpacity>
@@ -53,27 +106,34 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Export</Text>
-          <View style={styles.settingRow}>
-            <Text style={styles.settingLabel}>Default Format</Text>
-            <Text style={styles.settingValue}>JPEG</Text>
+        <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
+          <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>Export</Text>
+          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
+            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
+              Default Format
+            </Text>
+            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>JPEG</Text>
           </View>
-          <View style={styles.settingRow}>
-            <Text style={styles.settingLabel}>Default Quality</Text>
-            <Text style={styles.settingValue}>90%</Text>
+          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
+            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
+              Default Quality
+            </Text>
+            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>90%</Text>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Pro Features</Text>
-          <View style={styles.proCard}>
-            <Text style={styles.proStatus}>
+        <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
+          <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>Pro Features</Text>
+          <View style={[styles.proCard, { backgroundColor: appTheme.colors.surfaceAlt }]}>
+            <Text style={[styles.proStatus, { color: appTheme.colors.primary }]}>
               {isPro ? '✓ Pro Active' : 'Free Version'}
             </Text>
             {!isPro && (
               <TouchableOpacity
-                style={styles.upgradeButton}
+                style={[
+                  styles.upgradeButton,
+                  { backgroundColor: appTheme.colors.primary },
+                ]}
                 onPress={() => navigation.navigate('Paywall')}
               >
                 <Text style={styles.upgradeText}>Upgrade to Pro</Text>
@@ -82,15 +142,36 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          <View style={styles.settingRow}>
-            <Text style={styles.settingLabel}>Version</Text>
-            <Text style={styles.settingValue}>1.0.0</Text>
+        <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
+          <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>About</Text>
+          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
+            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>Version</Text>
+            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>1.0.0</Text>
           </View>
-          <TouchableOpacity style={styles.settingRow}>
-            <Text style={styles.settingLabel}>Privacy Policy</Text>
-            <Text style={styles.settingValue}>→</Text>
+          <TouchableOpacity
+            style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}
+          >
+            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
+              Privacy Policy
+            </Text>
+            <Text style={[styles.settingValue, { color: appTheme.colors.textMuted }]}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.section, { backgroundColor: appTheme.colors.bg }]}>
+          <Text style={[styles.sectionTitle, { color: appTheme.colors.text }]}>Data</Text>
+          <TouchableOpacity
+            style={[
+              styles.removeAllButton,
+              {
+                backgroundColor: appTheme.colors.danger,
+              },
+            ]}
+            onPress={handleRemoveAllProjects}
+          >
+            <Text style={[styles.removeAllButtonText, { color: appTheme.colors.bg }]}>
+              Remove all projects
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -199,5 +280,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  removeAllButton: {
+    backgroundColor: '#FEE2E2',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  removeAllButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#B91C1C',
   },
 });

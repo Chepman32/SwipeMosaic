@@ -20,6 +20,7 @@ import PhotoService from '../../services/PhotoService';
 import CanvasRenderer from '../../canvas/CanvasRenderer';
 import GestureCanvas from '../../components/GestureCanvas';
 import { CollageProject, SlotSpec } from '../../types/project';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Editor'>;
 type EditorRouteProp = RouteProp<RootStackParamList, 'Editor'>;
@@ -29,6 +30,7 @@ const CANVAS_HEIGHT = SCREEN_HEIGHT * 0.6;
 const AUTOSAVE_DEBOUNCE_MS = 500;
 
 export default function EditorScreen() {
+  const { theme } = useAppTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<EditorRouteProp>();
   const {
@@ -156,6 +158,20 @@ export default function EditorScreen() {
     }
   };
 
+  const handleBackPress = () => {
+    const hasAnyMedia = currentProject?.slots.some(slot => Boolean(slot.media));
+
+    if (isNewProject && hasAnyMedia) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Gallery' }],
+      });
+      return;
+    }
+
+    navigation.goBack();
+  };
+
   const handleAddPhotos = async () => {
     const emptySlots = currentProject?.slots.filter(s => !s.media) ?? [];
     if (emptySlots.length === 0) return;
@@ -165,6 +181,33 @@ export default function EditorScreen() {
       if (i < emptySlots.length) {
         updateSlot(emptySlots[i].id, { media: photo });
       }
+    });
+  };
+
+  const handleShuffle = () => {
+    if (!currentProject) return;
+
+    const filledSlots = currentProject.slots.filter(slot => slot.media);
+    if (filledSlots.length < 2) return;
+
+    const slotPayloads = filledSlots.map(slot => ({
+      media: slot.media,
+      crop: slot.crop,
+      mediaOffset: slot.mediaOffset,
+    }));
+
+    const shuffled = [...slotPayloads];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    filledSlots.forEach((slot, index) => {
+      updateSlot(slot.id, {
+        media: shuffled[index].media,
+        crop: shuffled[index].crop,
+        mediaOffset: shuffled[index].mediaOffset,
+      });
     });
   };
 
@@ -367,32 +410,48 @@ export default function EditorScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: theme.colors.surface }]}
+      >
         <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading...</Text>
+          <Text style={[styles.loadingText, { color: theme.colors.textMuted }]}>
+            Loading...
+          </Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.headerButton}>←</Text>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.surface }]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: theme.colors.bg,
+            borderBottomColor: theme.colors.border,
+          },
+        ]}
+      >
+        <TouchableOpacity onPress={handleBackPress}>
+          <Text style={[styles.headerButton, { color: theme.colors.primary }]}>←</Text>
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
           <TouchableOpacity onPress={undo}>
-            <Text style={styles.headerButton}>↶</Text>
+            <Text style={[styles.headerButton, { color: theme.colors.primary }]}>↶</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={redo} style={styles.headerButtonSpaced}>
-            <Text style={styles.headerButton}>↷</Text>
+            <Text style={[styles.headerButton, { color: theme.colors.primary }]}>↷</Text>
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity onPress={handleExport}>
-          <Text style={styles.exportButton}>Export</Text>
+          <Text style={[styles.exportButton, { color: theme.colors.primary }]}>
+            Export
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -416,14 +475,36 @@ export default function EditorScreen() {
             />
           </GestureCanvas>
         ) : (
-          <View style={styles.canvasPlaceholder}>
-            <Text style={styles.canvasText}>No Project Loaded</Text>
+          <View
+            style={[
+              styles.canvasPlaceholder,
+              {
+                backgroundColor: theme.colors.bg,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.canvasText, { color: theme.colors.textMuted }]}>
+              No Project Loaded
+            </Text>
           </View>
         )}
       </View>
 
-      <View style={styles.bottomPanel}>
-        {isSwapMode && <Text style={styles.panelTitle}>Tap another tile to swap</Text>}
+      <View
+        style={[
+          styles.bottomPanel,
+          {
+            backgroundColor: theme.colors.bg,
+            borderTopColor: theme.colors.border,
+          },
+        ]}
+      >
+        {isSwapMode && (
+          <Text style={[styles.panelTitle, { color: theme.colors.textMuted }]}>
+            Tap another tile to swap
+          </Text>
+        )}
         <View style={styles.toolsRow}>
           {selectedSlot ? (
             <>
@@ -432,38 +513,54 @@ export default function EditorScreen() {
                 onPress={handleSwap}
               >
                 <Text style={styles.toolIcon}>🔁</Text>
-                <Text style={styles.toolLabel}>Swap</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Swap
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleCrop}>
                 <Text style={styles.toolIcon}>✂️</Text>
-                <Text style={styles.toolLabel}>Crop</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Crop
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleReplace}>
                 <Text style={styles.toolIcon}>🖼️</Text>
-                <Text style={styles.toolLabel}>Replace</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Replace
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleRemove}>
                 <Text style={styles.toolIcon}>🗑️</Text>
-                <Text style={styles.toolLabel}>Remove</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Remove
+                </Text>
               </TouchableOpacity>
             </>
           ) : (
             <>
               <TouchableOpacity style={styles.toolButton} onPress={handleAddPhotos}>
                 <Text style={styles.toolIcon}>📷</Text>
-                <Text style={styles.toolLabel}>Photos</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Photos
+                </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.toolButton}>
-                <Text style={styles.toolIcon}>🎨</Text>
-                <Text style={styles.toolLabel}>Effects</Text>
+              <TouchableOpacity style={styles.toolButton} onPress={handleShuffle}>
+                <Text style={styles.toolIcon}>🔀</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Shuffle
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleBackgroundPress}>
                 <Text style={styles.toolIcon}>🧱</Text>
-                <Text style={styles.toolLabel}>Background</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Background
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleSave}>
                 <Text style={styles.toolIcon}>💾</Text>
-                <Text style={styles.toolLabel}>Save</Text>
+                <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
+                  Save
+                </Text>
               </TouchableOpacity>
             </>
           )}
@@ -477,11 +574,22 @@ export default function EditorScreen() {
         onRequestClose={() => setIsBackgroundPickerVisible(false)}
       >
         <Pressable
-          style={styles.backgroundModalOverlay}
+          style={[styles.backgroundModalOverlay, { backgroundColor: theme.colors.overlay }]}
           onPress={() => setIsBackgroundPickerVisible(false)}
         >
-          <Pressable style={styles.backgroundCarouselContainer} onPress={() => {}}>
-            <Text style={styles.backgroundCarouselTitle}>Background color</Text>
+          <Pressable
+            style={[
+              styles.backgroundCarouselContainer,
+              {
+                backgroundColor: theme.colors.bg,
+                borderTopColor: theme.colors.border,
+              },
+            ]}
+            onPress={() => {}}
+          >
+            <Text style={[styles.backgroundCarouselTitle, { color: theme.colors.textMuted }]}>
+              Background color
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -498,7 +606,8 @@ export default function EditorScreen() {
                     style={[
                       styles.backgroundColorSwatch,
                       { backgroundColor: color },
-                      isSelected && styles.backgroundColorSwatchSelected,
+                      { borderColor: theme.colors.border },
+                      isSelected && [styles.backgroundColorSwatchSelected, { borderColor: theme.colors.primary }],
                     ]}
                     onPress={() => handleSelectBackgroundColor(color)}
                   />

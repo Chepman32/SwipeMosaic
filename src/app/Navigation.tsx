@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, Theme as NavigationTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SplashScreen from '../screens/Splash/SplashScreen';
 import OnboardingScreen from '../screens/Onboarding/OnboardingScreen';
@@ -8,6 +8,7 @@ import TemplatesScreen from '../screens/Templates/TemplatesScreen';
 import ExportScreen from '../screens/Export/ExportScreen';
 import SettingsScreen from '../screens/Settings/SettingsScreen';
 import PaywallScreen from '../screens/Paywall/PaywallScreen';
+import { useAppTheme } from '../theme/useAppTheme';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -23,8 +24,27 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function Navigation() {
+  const { theme, isDark } = useAppTheme();
+  const navigationTheme: NavigationTheme = {
+    dark: isDark,
+    colors: {
+      primary: theme.colors.primary,
+      background: theme.colors.bg,
+      card: theme.colors.surface,
+      text: theme.colors.text,
+      border: theme.colors.border,
+      notification: theme.colors.warning,
+    },
+    fonts: {
+      regular: { fontFamily: 'System', fontWeight: '400' },
+      medium: { fontFamily: 'System', fontWeight: '500' },
+      bold: { fontFamily: 'System', fontWeight: '700' },
+      heavy: { fontFamily: 'System', fontWeight: '800' },
+    },
+  };
+
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator
         initialRouteName="Splash"
         screenOptions={{

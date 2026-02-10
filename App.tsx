@@ -1,16 +1,20 @@
 import React from 'react';
-import { StatusBar, useColorScheme } from 'react-native';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Navigation from './src/app/Navigation';
+import { useAppTheme } from './src/theme/useAppTheme';
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  const { isDark, theme } = useAppTheme();
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={theme.colors.bg}
+        />
         <Navigation />
       </SafeAreaProvider>
     </GestureHandlerRootView>

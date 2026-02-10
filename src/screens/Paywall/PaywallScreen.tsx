@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Paywall'>;
 
@@ -50,6 +51,7 @@ const FEATURES = [
 export default function PaywallScreen() {
   const navigation = useNavigation<NavigationProp>();
   const setPro = useUIStore(state => state.setPro);
+  const { theme } = useAppTheme();
 
   const handlePurchase = async () => {
     // IAP logic will be implemented
@@ -62,30 +64,37 @@ export default function PaywallScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.bg }]}
+    >
       <TouchableOpacity
         style={styles.closeButton}
         onPress={() => navigation.goBack()}
       >
-        <Text style={styles.closeText}>✕</Text>
+        <Text style={[styles.closeText, { color: theme.colors.textMuted }]}>✕</Text>
       </TouchableOpacity>
 
       <ScrollView style={styles.content}>
         <View style={styles.hero}>
           <Text style={styles.heroIcon}>✨</Text>
-          <Text style={styles.heroTitle}>Unlock Pro</Text>
-          <Text style={styles.heroSubtitle}>
+          <Text style={[styles.heroTitle, { color: theme.colors.text }]}>Unlock Pro</Text>
+          <Text style={[styles.heroSubtitle, { color: theme.colors.textMuted }]}>
             Get the complete SwipeMosaic experience
           </Text>
         </View>
 
         <View style={styles.features}>
           {FEATURES.map((feature, index) => (
-            <View key={index} style={styles.featureRow}>
+            <View
+              key={index}
+              style={[styles.featureRow, { borderBottomColor: theme.colors.surfaceAlt }]}
+            >
               <Text style={styles.featureIcon}>{feature.icon}</Text>
               <View style={styles.featureText}>
-                <Text style={styles.featureTitle}>{feature.title}</Text>
-                <Text style={styles.featureDescription}>
+                <Text style={[styles.featureTitle, { color: theme.colors.text }]}>
+                  {feature.title}
+                </Text>
+                <Text style={[styles.featureDescription, { color: theme.colors.textMuted }]}>
                   {feature.description}
                 </Text>
               </View>
@@ -94,26 +103,30 @@ export default function PaywallScreen() {
         </View>
 
         <View style={styles.pricing}>
-          <View style={styles.priceCard}>
-            <Text style={styles.priceAmount}>$9.99</Text>
-            <Text style={styles.priceLabel}>One-time purchase</Text>
-            <Text style={styles.priceSubtext}>
+          <View style={[styles.priceCard, { backgroundColor: theme.colors.surfaceAlt }]}>
+            <Text style={[styles.priceAmount, { color: theme.colors.primary }]}>$9.99</Text>
+            <Text style={[styles.priceLabel, { color: theme.colors.text }]}>
+              One-time purchase
+            </Text>
+            <Text style={[styles.priceSubtext, { color: theme.colors.textMuted }]}>
               Lifetime access • No subscription
             </Text>
           </View>
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
         <TouchableOpacity
-          style={styles.purchaseButton}
+          style={[styles.purchaseButton, { backgroundColor: theme.colors.primary }]}
           onPress={handlePurchase}
         >
           <Text style={styles.purchaseText}>Get Pro Now</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.restoreButton} onPress={handleRestore}>
-          <Text style={styles.restoreText}>Restore Purchases</Text>
+          <Text style={[styles.restoreText, { color: theme.colors.textMuted }]}>
+            Restore Purchases
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

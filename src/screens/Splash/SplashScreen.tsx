@@ -4,12 +4,14 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Splash'>;
 
 export default function SplashScreen() {
   const navigation = useNavigation<NavigationProp>();
   const showOnboarding = useUIStore(state => state.showOnboarding);
+  const { theme } = useAppTheme();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -24,9 +26,11 @@ export default function SplashScreen() {
   }, [navigation, showOnboarding]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.logo}>SwipeMosaic</Text>
-      <Text style={styles.tagline}>Create Beautiful Collages</Text>
+    <View style={[styles.container, { backgroundColor: theme.colors.primary }]}>
+      <Text style={[styles.logo, { color: theme.colors.bg }]}>SwipeMosaic</Text>
+      <Text style={[styles.tagline, { color: theme.colors.surfaceAlt }]}>
+        Create Beautiful Collages
+      </Text>
     </View>
   );
 }

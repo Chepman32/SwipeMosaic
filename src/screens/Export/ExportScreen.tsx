@@ -10,11 +10,13 @@ import {
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Export'>;
 type ExportRouteProp = RouteProp<RootStackParamList, 'Export'>;
 
 export default function ExportScreen() {
+  const { theme } = useAppTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ExportRouteProp>();
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
@@ -28,35 +30,62 @@ export default function ExportScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.surface }]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: theme.colors.bg,
+            borderBottomColor: theme.colors.border,
+          },
+        ]}
+      >
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backButton}>←</Text>
+          <Text style={[styles.backButton, { color: theme.colors.primary }]}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Export</Text>
+        <Text style={[styles.title, { color: theme.colors.text }]}>Export</Text>
         <View style={styles.placeholder} />
       </View>
 
       <View style={styles.preview}>
-        <View style={styles.previewBox}>
-          <Text style={styles.previewText}>Preview</Text>
+        <View
+          style={[
+            styles.previewBox,
+            {
+              backgroundColor: theme.colors.bg,
+              borderColor: theme.colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.previewText, { color: theme.colors.textMuted }]}>
+            Preview
+          </Text>
         </View>
       </View>
 
       <View style={styles.options}>
-        <Text style={styles.sectionTitle}>Format</Text>
+        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          Format
+        </Text>
         <View style={styles.formatRow}>
           <TouchableOpacity
             style={[
               styles.formatButton,
-              format === 'jpeg' && styles.formatButtonActive,
+              { backgroundColor: theme.colors.surfaceAlt },
+              format === 'jpeg' && [
+                styles.formatButtonActive,
+                { backgroundColor: theme.colors.primary },
+              ],
             ]}
             onPress={() => setFormat('jpeg')}
           >
             <Text
               style={[
                 styles.formatText,
-                format === 'jpeg' && styles.formatTextActive,
+                { color: theme.colors.textMuted },
+                format === 'jpeg' && [styles.formatTextActive, { color: theme.colors.bg }],
               ]}
             >
               JPEG
@@ -65,14 +94,19 @@ export default function ExportScreen() {
           <TouchableOpacity
             style={[
               styles.formatButton,
-              format === 'png' && styles.formatButtonActive,
+              { backgroundColor: theme.colors.surfaceAlt },
+              format === 'png' && [
+                styles.formatButtonActive,
+                { backgroundColor: theme.colors.primary },
+              ],
             ]}
             onPress={() => setFormat('png')}
           >
             <Text
               style={[
                 styles.formatText,
-                format === 'png' && styles.formatTextActive,
+                { color: theme.colors.textMuted },
+                format === 'png' && [styles.formatTextActive, { color: theme.colors.bg }],
               ]}
             >
               PNG
@@ -80,13 +114,20 @@ export default function ExportScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.sectionTitle}>Quality: {quality}%</Text>
-        <View style={styles.qualityInfo}>
-          <Text style={styles.qualityText}>Size: 3000 × 3000 px</Text>
+        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          Quality: {quality}%
+        </Text>
+        <View style={[styles.qualityInfo, { backgroundColor: theme.colors.surfaceAlt }]}>
+          <Text style={[styles.qualityText, { color: theme.colors.textMuted }]}>
+            Size: 3000 × 3000 px
+          </Text>
         </View>
       </View>
 
-      <TouchableOpacity style={styles.exportButton} onPress={handleExport}>
+      <TouchableOpacity
+        style={[styles.exportButton, { backgroundColor: theme.colors.primary }]}
+        onPress={handleExport}
+      >
         <Text style={styles.exportButtonText}>Save to Photos</Text>
       </TouchableOpacity>
     </SafeAreaView>

@@ -12,10 +12,12 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { CollageProject } from '../../types/project';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Gallery'>;
 
 export default function GalleryScreen() {
+  const { theme } = useAppTheme();
   const navigation = useNavigation<NavigationProp>();
   const [projects, setProjects] = useState<CollageProject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,13 +55,18 @@ export default function GalleryScreen() {
 
   const renderProject = ({ item }: { item: CollageProject }) => (
     <TouchableOpacity
-      style={styles.projectCard}
+      style={[styles.projectCard, { backgroundColor: theme.colors.bg }]}
       onPress={() => handleOpenProject(item.id)}
     >
-      <View style={styles.projectThumbnail}>
+      <View
+        style={[
+          styles.projectThumbnail,
+          { backgroundColor: theme.colors.surfaceAlt },
+        ]}
+      >
         <ProjectPreview project={item} />
       </View>
-      <Text style={styles.projectDate}>
+      <Text style={[styles.projectDate, { color: theme.colors.textMuted }]}>
         {new Date(item.updatedAt).toLocaleDateString()}
       </Text>
     </TouchableOpacity>
@@ -68,20 +75,35 @@ export default function GalleryScreen() {
   const renderEmpty = () => (
     <View style={styles.emptyState}>
       <Text style={styles.emptyIcon}>🎨</Text>
-      <Text style={styles.emptyTitle}>No Projects Yet</Text>
-      <Text style={styles.emptyDescription}>
+      <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+        No Projects Yet
+      </Text>
+      <Text style={[styles.emptyDescription, { color: theme.colors.textMuted }]}>
         Create your first collage to get started
       </Text>
-      <TouchableOpacity style={styles.createButton} onPress={handleCreateNew}>
+      <TouchableOpacity
+        style={[styles.createButton, { backgroundColor: theme.colors.primary }]}
+        onPress={handleCreateNew}
+      >
         <Text style={styles.createButtonText}>Create Collage</Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>My Collages</Text>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.surface }]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: theme.colors.bg,
+            borderBottomColor: theme.colors.border,
+          },
+        ]}
+      >
+        <Text style={[styles.title, { color: theme.colors.text }]}>My Collages</Text>
         <TouchableOpacity onPress={handleSettings}>
           <Text style={styles.settingsIcon}>⚙️</Text>
         </TouchableOpacity>
@@ -97,7 +119,10 @@ export default function GalleryScreen() {
       />
 
       {projects.length > 0 && (
-        <TouchableOpacity style={styles.fab} onPress={handleCreateNew}>
+        <TouchableOpacity
+          style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+          onPress={handleCreateNew}
+        >
           <Text style={styles.fabText}>+</Text>
         </TouchableOpacity>
       )}
@@ -126,6 +151,7 @@ function ProjectPreview({
 }: {
   project: CollageProject;
 }) {
+  const { theme } = useAppTheme();
   const [size, setSize] = useState(0);
   if (size <= 0) {
     return <View style={styles.previewCanvas} onLayout={e => setSize(e.nativeEvent.layout.width)} />;
@@ -187,6 +213,7 @@ function ProjectPreview({
                 height: slotHeight,
                 borderRadius: slot.shape.type === 'circle' ? slotWidth / 2 : 4,
                 transform: [{ rotate: rotation }],
+                backgroundColor: theme.colors.border,
               },
             ]}
           >

@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type NavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -38,6 +39,7 @@ const STEPS = [
 export default function OnboardingScreen() {
   const navigation = useNavigation<NavigationProp>();
   const completeOnboarding = useUIStore(state => state.completeOnboarding);
+  const { theme } = useAppTheme();
   const [currentStep, setCurrentStep] = useState(0);
 
   const handleNext = () => {
@@ -55,30 +57,46 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.colors.bg }]}>
       <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-        <Text style={styles.skipText}>Skip</Text>
+        <Text style={[styles.skipText, { color: theme.colors.textMuted }]}>Skip</Text>
       </TouchableOpacity>
 
       <View style={styles.content}>
-        <View style={styles.illustration}>
+        <View
+          style={[styles.illustration, { backgroundColor: theme.colors.surfaceAlt }]}
+        >
           <Text style={styles.illustrationText}>📸</Text>
         </View>
 
-        <Text style={styles.title}>{STEPS[currentStep].title}</Text>
-        <Text style={styles.description}>{STEPS[currentStep].description}</Text>
+        <Text style={[styles.title, { color: theme.colors.text }]}>
+          {STEPS[currentStep].title}
+        </Text>
+        <Text style={[styles.description, { color: theme.colors.textMuted }]}>
+          {STEPS[currentStep].description}
+        </Text>
 
         <View style={styles.pagination}>
           {STEPS.map((_, index) => (
             <View
               key={index}
-              style={[styles.dot, index === currentStep && styles.dotActive]}
+              style={[
+                styles.dot,
+                { backgroundColor: theme.colors.border },
+                index === currentStep && [
+                  styles.dotActive,
+                  { backgroundColor: theme.colors.primary },
+                ],
+              ]}
             />
           ))}
         </View>
       </View>
 
-      <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+      <TouchableOpacity
+        style={[styles.nextButton, { backgroundColor: theme.colors.primary }]}
+        onPress={handleNext}
+      >
         <Text style={styles.nextText}>
           {currentStep === STEPS.length - 1 ? 'Get Started' : 'Next'}
         </Text>

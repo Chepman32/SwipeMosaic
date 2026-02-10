@@ -105,6 +105,33 @@ export class ProjectService {
     }
   }
 
+  async deleteAllProjects(): Promise<boolean> {
+    try {
+      const index = this.getProjectIndex();
+
+      await Promise.all(
+        index.map(async project => {
+          const projectPath = `${this.projectsDir}/${project.id}.json`;
+          const thumbnailPath = `${RNFS.DocumentDirectoryPath}/thumbnails/${project.id}.jpg`;
+
+          if (await RNFS.exists(projectPath)) {
+            await RNFS.unlink(projectPath);
+          }
+
+          if (await RNFS.exists(thumbnailPath)) {
+            await RNFS.unlink(thumbnailPath);
+          }
+        }),
+      );
+
+      storage.set(PROJECTS_KEY, JSON.stringify([]));
+      return true;
+    } catch (error) {
+      console.error('Error deleting all projects:', error);
+      return false;
+    }
+  }
+
   async duplicateProject(projectId: string): Promise<CollageProject | null> {
     try {
       const original = await this.loadProject(projectId);
