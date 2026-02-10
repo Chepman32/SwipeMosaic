@@ -15,12 +15,14 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useEditorStore } from '../../state/editorStore';
+import { useUIStore } from '../../state/uiStore';
 import ProjectService from '../../services/ProjectService';
 import PhotoService from '../../services/PhotoService';
 import CanvasRenderer from '../../canvas/CanvasRenderer';
 import GestureCanvas from '../../components/GestureCanvas';
 import { CollageProject, SlotSpec } from '../../types/project';
 import { useAppTheme } from '../../theme/useAppTheme';
+import { triggerLightHaptic } from '../../utils/haptics';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Editor'>;
 type EditorRouteProp = RouteProp<RootStackParamList, 'Editor'>;
@@ -31,6 +33,7 @@ const AUTOSAVE_DEBOUNCE_MS = 500;
 
 export default function EditorScreen() {
   const { theme } = useAppTheme();
+  const hapticsEnabled = useUIStore(state => state.hapticsEnabled);
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<EditorRouteProp>();
   const {
@@ -58,6 +61,7 @@ export default function EditorScreen() {
   const hasRequestedInitialPhotos = useRef(false);
   const isSlotPanActive = useRef(false);
   const activePanSlotId = useRef<string | null>(null);
+  const dragSwapSourceSlotId = useRef<string | null>(null);
   const autosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestProjectRef = useRef<CollageProject | null>(null);
   const BACKGROUND_COLORS = [
@@ -232,6 +236,29 @@ export default function EditorScreen() {
     currentProject?.slots.find(slot => slot.id === selectedSlotId) ?? null;
   const isSwapMode = swapSourceSlotId !== null;
 
+  const swapSlotsMedia = useCallback((sourceId: string, targetId: string) => {
+    if (!currentProject || sourceId === targetId) return;
+
+    const sourceSlot = currentProject.slots.find(slot => slot.id === sourceId);
+    const targetSlot = currentProject.slots.find(slot => slot.id === targetId);
+    if (!sourceSlot || !targetSlot) return;
+
+    const sourcePayload = {
+      media: sourceSlot.media,
+      crop: sourceSlot.crop,
+      mediaOffset: sourceSlot.mediaOffset,
+    };
+    const targetPayload = {
+      media: targetSlot.media,
+      crop: targetSlot.crop,
+      mediaOffset: targetSlot.mediaOffset,
+    };
+
+    updateSlot(sourceSlot.id, targetPayload);
+    updateSlot(targetSlot.id, sourcePayload);
+    selectSlot(targetSlot.id);
+  }, [currentProject, updateSlot, selectSlot]);
+
   const handleCanvasTap = async (x: number, y: number) => {
     if (!currentProject) return;
 
@@ -244,24 +271,9 @@ export default function EditorScreen() {
     }
 
     if (swapSourceSlotId) {
-      if (tappedSlot.id === swapSourceSlotId) {
-        return;
+      if (tappedSlot.id !== swapSourceSlotId) {
+        swapSlotsMedia(swapSourceSlotId, tappedSlot.id);
       }
-
-      const sourceSlot = currentProject.slots.find(
-        slot => slot.id === swapSourceSlotId,
-      );
-      if (!sourceSlot) {
-        setSwapSourceSlotId(null);
-        return;
-      }
-
-      const sourceMedia = sourceSlot.media;
-      const targetMedia = tappedSlot.media;
-
-      updateSlot(sourceSlot.id, { media: targetMedia });
-      updateSlot(tappedSlot.id, { media: sourceMedia });
-      selectSlot(tappedSlot.id);
       setSwapSourceSlotId(null);
       return;
     }
@@ -276,6 +288,48 @@ export default function EditorScreen() {
 
     selectSlot(tappedSlot.id);
   };
+
+  const handleSlotDragStart = useCallback((x: number, y: number) => {
+    if (!currentProject) return;
+
+    const sourceSlot = findSlotAtPoint(currentProject, x, y);
+    if (!sourceSlot?.media) return;
+
+    dragSwapSourceSlotId.current = sourceSlot.id;
+    setSwapSourceSlotId(sourceSlot.id);
+    selectSlot(sourceSlot.id);
+  }, [currentProject, selectSlot]);
+
+  const handleSlotDragMove = useCallback((x: number, y: number) => {
+    if (!currentProject) return;
+    const sourceSlotId = dragSwapSourceSlotId.current;
+    if (!sourceSlotId) return;
+
+    const hoveredSlot = findSlotAtPoint(currentProject, x, y);
+    if (hoveredSlot && hoveredSlot.id !== sourceSlotId) {
+      selectSlot(hoveredSlot.id);
+      return;
+    }
+
+    selectSlot(sourceSlotId);
+  }, [currentProject, selectSlot]);
+
+  const handleSlotDragEnd = useCallback((x: number, y: number) => {
+    if (!currentProject) return;
+
+    const sourceSlotId = dragSwapSourceSlotId.current;
+    dragSwapSourceSlotId.current = null;
+    setSwapSourceSlotId(null);
+    if (!sourceSlotId) return;
+
+    const targetSlot = findSlotAtPoint(currentProject, x, y);
+    if (!targetSlot || targetSlot.id === sourceSlotId) {
+      selectSlot(sourceSlotId);
+      return;
+    }
+
+    swapSlotsMedia(sourceSlotId, targetSlot.id);
+  }, [currentProject, selectSlot, swapSlotsMedia]);
 
   const handleSwap = () => {
     if (!selectedSlotId) return;
@@ -317,6 +371,7 @@ export default function EditorScreen() {
 
     if (croppedPhoto) {
       updateSlot(selectedSlotId, { media: croppedPhoto, crop: undefined });
+      triggerLightHaptic(hapticsEnabled);
     }
     setSwapSourceSlotId(null);
   };
@@ -326,6 +381,7 @@ export default function EditorScreen() {
     updateSlot(selectedSlotId, { media: undefined, crop: undefined });
     selectSlot(null);
     setSwapSourceSlotId(null);
+    triggerLightHaptic(hapticsEnabled);
   };
 
   const handleBackgroundPress = () => {
@@ -477,7 +533,9 @@ export default function EditorScreen() {
           <GestureCanvas
             onTap={handleCanvasTap}
             onDoubleTap={() => console.log('Double tap - fit to view')}
-            onLongPress={(x, y) => console.log('Long press at', x, y)}
+            onSlotDragStart={handleSlotDragStart}
+            onSlotDragMove={handleSlotDragMove}
+            onSlotDragEnd={handleSlotDragEnd}
             onSlotPanStart={handleSlotPanStart}
             onSlotPan={handleSlotPan}
             onSlotPanEnd={handleSlotPanEnd}
@@ -487,7 +545,7 @@ export default function EditorScreen() {
               width={SCREEN_WIDTH - 32}
               height={CANVAS_HEIGHT}
               selectedSlotId={selectedSlotId}
-              panningSlotId={panDelta ? selectedSlotId : null}
+              panningSlotId={panDelta ? activePanSlotId.current : null}
               panDelta={panDelta}
             />
           </GestureCanvas>

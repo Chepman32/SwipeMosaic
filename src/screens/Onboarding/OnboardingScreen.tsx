@@ -12,6 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
 import { useAppTheme } from '../../theme/useAppTheme';
+import { triggerLightHaptic } from '../../utils/haptics';
 
 type NavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -39,10 +40,12 @@ const STEPS = [
 export default function OnboardingScreen() {
   const navigation = useNavigation<NavigationProp>();
   const completeOnboarding = useUIStore(state => state.completeOnboarding);
+  const hapticsEnabled = useUIStore(state => state.hapticsEnabled);
   const { theme } = useAppTheme();
   const [currentStep, setCurrentStep] = useState(0);
 
   const handleNext = () => {
+    triggerLightHaptic(hapticsEnabled);
     if (currentStep < STEPS.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
@@ -52,6 +55,7 @@ export default function OnboardingScreen() {
   };
 
   const handleSkip = () => {
+    triggerLightHaptic(hapticsEnabled);
     completeOnboarding();
     navigation.replace('Gallery');
   };

@@ -12,6 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { useUIStore } from '../../state/uiStore';
+import { triggerLightHaptic } from '../../utils/haptics';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Export'>;
 type ExportRouteProp = RouteProp<RootStackParamList, 'Export'>;
@@ -21,10 +22,12 @@ export default function ExportScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ExportRouteProp>();
   const exportFormat = useUIStore(state => state.exportFormat);
+  const hapticsEnabled = useUIStore(state => state.hapticsEnabled);
   const [format, setFormat] = useState<'jpeg' | 'png' | 'heic'>(exportFormat);
   const quality = 100;
 
   const handleExport = async () => {
+    triggerLightHaptic(hapticsEnabled);
     // Export logic will be implemented with Skia
     Alert.alert('Success', 'Collage saved to Photos!', [
       { text: 'OK', onPress: () => navigation.navigate('Gallery') },

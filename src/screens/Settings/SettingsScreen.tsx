@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  Switch,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,18 +17,28 @@ import { RootStackParamList } from '../../app/Navigation';
 import { useUIStore } from '../../state/uiStore';
 import { ThemeName } from '../../theme/tokens';
 import { useAppTheme } from '../../theme/useAppTheme';
+import { triggerLightHaptic } from '../../utils/haptics';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>;
 
 export default function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { theme, setTheme, isPro, exportFormat, setExportFormat } = useUIStore();
+  const {
+    theme,
+    setTheme,
+    isPro,
+    exportFormat,
+    setExportFormat,
+    hapticsEnabled,
+    setHapticsEnabled,
+  } = useUIStore();
   const { theme: appTheme } = useAppTheme();
   const [isFormatModalVisible, setIsFormatModalVisible] = useState(false);
 
   const themes: ThemeName[] = ['light', 'dark', 'solar', 'mono'];
 
   const handleRemoveAllProjects = () => {
+    triggerLightHaptic(hapticsEnabled);
     Alert.alert(
       'Remove all projects?',
       'This will permanently delete all your collages.',
@@ -57,10 +68,12 @@ export default function SettingsScreen() {
   };
 
   const handleSelectFormat = () => {
+    triggerLightHaptic(hapticsEnabled);
     setIsFormatModalVisible(true);
   };
 
   const handlePickFormat = (format: 'jpeg' | 'png' | 'heic') => {
+    triggerLightHaptic(hapticsEnabled);
     setExportFormat(format);
     setIsFormatModalVisible(false);
   };
@@ -78,7 +91,12 @@ export default function SettingsScreen() {
           },
         ]}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity
+          onPress={() => {
+            triggerLightHaptic(hapticsEnabled);
+            navigation.goBack();
+          }}
+        >
           <Text style={[styles.backButton, { color: appTheme.colors.primary }]}>←</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: appTheme.colors.text }]}>Settings</Text>
@@ -103,7 +121,10 @@ export default function SettingsScreen() {
                     { backgroundColor: appTheme.colors.primary },
                   ],
                 ]}
-                onPress={() => setTheme(t)}
+                onPress={() => {
+                  triggerLightHaptic(hapticsEnabled);
+                  setTheme(t);
+                }}
               >
                 <Text
                   style={[
@@ -115,6 +136,24 @@ export default function SettingsScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
+          </View>
+
+          <View style={[styles.settingRow, { borderBottomColor: appTheme.colors.surfaceAlt }]}>
+            <Text style={[styles.settingLabel, { color: appTheme.colors.text }]}>
+              Haptics
+            </Text>
+            <Switch
+              value={hapticsEnabled}
+              onValueChange={value => {
+                setHapticsEnabled(value);
+                triggerLightHaptic(value);
+              }}
+              trackColor={{
+                false: appTheme.colors.border,
+                true: appTheme.colors.primaryAlt,
+              }}
+              thumbColor={hapticsEnabled ? appTheme.colors.primary : appTheme.colors.bg}
+            />
           </View>
         </View>
 
@@ -145,7 +184,10 @@ export default function SettingsScreen() {
                   styles.upgradeButton,
                   { backgroundColor: appTheme.colors.primary },
                 ]}
-                onPress={() => navigation.navigate('Paywall')}
+                onPress={() => {
+                  triggerLightHaptic(hapticsEnabled);
+                  navigation.navigate('Paywall');
+                }}
               >
                 <Text style={styles.upgradeText}>Upgrade to Pro</Text>
               </TouchableOpacity>
@@ -195,7 +237,10 @@ export default function SettingsScreen() {
       >
         <Pressable
           style={[styles.formatModalOverlay, { backgroundColor: appTheme.colors.overlay }]}
-          onPress={() => setIsFormatModalVisible(false)}
+          onPress={() => {
+            triggerLightHaptic(hapticsEnabled);
+            setIsFormatModalVisible(false);
+          }}
         >
           <Pressable
             style={[
@@ -243,7 +288,10 @@ export default function SettingsScreen() {
 
             <TouchableOpacity
               style={[styles.formatCancelButton, { borderTopColor: appTheme.colors.border }]}
-              onPress={() => setIsFormatModalVisible(false)}
+              onPress={() => {
+                triggerLightHaptic(hapticsEnabled);
+                setIsFormatModalVisible(false);
+              }}
             >
               <Text style={[styles.formatCancelText, { color: appTheme.colors.textMuted }]}>
                 Cancel

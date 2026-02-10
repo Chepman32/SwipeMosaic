@@ -16,6 +16,9 @@ interface GestureCanvasProps {
   onTap?: (x: number, y: number) => void;
   onDoubleTap?: () => void;
   onLongPress?: (x: number, y: number) => void;
+  onSlotDragStart?: (x: number, y: number) => void;
+  onSlotDragMove?: (x: number, y: number) => void;
+  onSlotDragEnd?: (x: number, y: number) => void;
   onSlotPanStart?: (x: number, y: number) => void;
   onSlotPan?: (translationX: number, translationY: number) => void;
   onSlotPanEnd?: (translationX: number, translationY: number) => void;
@@ -29,6 +32,9 @@ export default function GestureCanvas({
   onTap,
   onDoubleTap,
   onLongPress,
+  onSlotDragStart,
+  onSlotDragMove,
+  onSlotDragEnd,
   onSlotPanStart,
   onSlotPan,
   onSlotPanEnd,
@@ -136,6 +142,26 @@ export default function GestureCanvas({
       }
     });
 
+  // Hold and drag gesture for slot swap
+  const slotDragGesture = Gesture.Pan()
+    .maxPointers(1)
+    .activateAfterLongPress(300)
+    .onStart(e => {
+      if (onSlotDragStart) {
+        runOnJS(onSlotDragStart)(e.x, e.y);
+      }
+    })
+    .onUpdate(e => {
+      if (onSlotDragMove) {
+        runOnJS(onSlotDragMove)(e.x, e.y);
+      }
+    })
+    .onEnd(e => {
+      if (onSlotDragEnd) {
+        runOnJS(onSlotDragEnd)(e.x, e.y);
+      }
+    });
+
   // Long press gesture
   const longPressGesture = Gesture.LongPress()
     .minDuration(500)
@@ -147,7 +173,7 @@ export default function GestureCanvas({
 
   // Compose gestures — slot pan and taps race: drag wins if moved, tap wins if lifted
   const tapGesture = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
-  const fingerGesture = Gesture.Race(slotPanGesture, tapGesture);
+  const fingerGesture = Gesture.Race(slotDragGesture, slotPanGesture, tapGesture);
   const composedGesture = Gesture.Simultaneous(
     panGesture,
     Gesture.Simultaneous(pinchGesture, rotationGesture),
