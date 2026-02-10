@@ -15,7 +15,7 @@ export type RootStackParamList = {
   Onboarding: undefined;
   Gallery: undefined;
   Templates: undefined;
-  Editor: { projectId?: string };
+  Editor: { projectId?: string; templateId?: string };
   Export: { projectId: string };
   Settings: undefined;
   Paywall: undefined;

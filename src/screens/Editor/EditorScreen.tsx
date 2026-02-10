@@ -29,6 +29,8 @@ export default function EditorScreen() {
   const { currentProject, setProject, undo, redo } = useEditorStore();
   const [loading, setLoading] = useState(true);
 
+  const isNewProject = !route.params?.projectId;
+
   useEffect(() => {
     loadProject();
   }, [route.params?.projectId]);
@@ -41,7 +43,8 @@ export default function EditorScreen() {
           setProject(project);
         }
       } else {
-        const newProject = await ProjectService.createProjectFromTemplate('2x2', 'Untitled Collage');
+        const templateId = route.params?.templateId ?? '2x2';
+        const newProject = await ProjectService.createProjectFromTemplate(templateId, 'Untitled Collage');
         setProject(newProject);
       }
     } catch (error) {
@@ -51,6 +54,12 @@ export default function EditorScreen() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!loading && isNewProject) {
+      handleAddPhotos();
+    }
+  }, [loading]);
 
   const handleExport = () => {
     if (currentProject) {

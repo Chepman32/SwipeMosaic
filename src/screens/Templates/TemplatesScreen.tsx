@@ -36,8 +36,7 @@ export default function TemplatesScreen() {
   const navigation = useNavigation<NavigationProp>();
 
   const handleSelectTemplate = (templateId: string) => {
-    // Create new project with template
-    navigation.navigate('Editor', { projectId: undefined });
+    navigation.navigate('Editor', { templateId });
   };
 
   const renderTemplate = ({ item }: { item: Template }) => (
