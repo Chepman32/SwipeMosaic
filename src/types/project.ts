@@ -20,6 +20,7 @@ export interface CanvasSpec {
   background: BackgroundSpec;
   grid?: GridOverlay;
   border?: BorderSpec;
+  paddingPx?: number;
   spacingPx: number;
   cornerRadiusPx: number;
   dpi?: number;

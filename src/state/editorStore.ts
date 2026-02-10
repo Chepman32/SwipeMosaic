@@ -16,6 +16,9 @@ interface EditorState {
   removeLayer: (id: string) => void;
   updateCanvasBackground: (color: string) => void;
   updateCanvasRatio: (widthPx: number, heightPx: number) => void;
+  updateCanvasBorderWidth: (widthPx: number) => void;
+  updateCanvasCornerRadius: (radiusPx: number) => void;
+  updateCanvasPadding: (paddingPx: number) => void;
   undo: () => void;
   redo: () => void;
   pushHistory: (action: string, payload: any) => void;
@@ -227,6 +230,128 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const newHistory = [
       ...currentProject.history.slice(0, historyIndex + 1),
       buildHistoryEntry('updateCanvasRatio', { widthPx, heightPx }, createSnapshot(nextProject)),
+    ];
+
+    set({
+      currentProject: { ...nextProject, history: newHistory },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  updateCanvasBorderWidth: (widthPx) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+
+    const normalizedWidth = Math.max(0, Math.round(widthPx));
+    const currentWidth = currentProject.canvas.border?.widthPx ?? 0;
+    if (currentWidth === normalizedWidth) return;
+    const borderColor = currentProject.canvas.border?.color ?? '#FFFFFF';
+
+    const nextProject = {
+      ...currentProject,
+      canvas: {
+        ...currentProject.canvas,
+        border: normalizedWidth > 0
+          ? {
+              color: borderColor,
+              widthPx: normalizedWidth,
+            }
+          : undefined,
+      },
+      slots: currentProject.slots.map(slot => ({
+        ...slot,
+        border: normalizedWidth > 0
+          ? {
+              color: borderColor,
+              widthPx: normalizedWidth,
+            }
+          : undefined,
+      })),
+      updatedAt: Date.now(),
+    };
+
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      buildHistoryEntry(
+        'updateCanvasBorderWidth',
+        { widthPx: normalizedWidth },
+        createSnapshot(nextProject),
+      ),
+    ];
+
+    set({
+      currentProject: { ...nextProject, history: newHistory },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  updateCanvasCornerRadius: (radiusPx) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+
+    const normalizedRadius = Math.max(0, Math.round(radiusPx));
+    if (currentProject.canvas.cornerRadiusPx === normalizedRadius) return;
+
+    const nextProject = {
+      ...currentProject,
+      canvas: {
+        ...currentProject.canvas,
+        cornerRadiusPx: normalizedRadius,
+      },
+      slots: currentProject.slots.map(slot => {
+        if (slot.shape.type !== 'rect') return slot;
+        return {
+          ...slot,
+          shape: {
+            ...slot.shape,
+            rx: normalizedRadius,
+            ry: normalizedRadius,
+          },
+        };
+      }),
+      updatedAt: Date.now(),
+    };
+
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      buildHistoryEntry(
+        'updateCanvasCornerRadius',
+        { radiusPx: normalizedRadius },
+        createSnapshot(nextProject),
+      ),
+    ];
+
+    set({
+      currentProject: { ...nextProject, history: newHistory },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  updateCanvasPadding: (paddingPx) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+
+    const maxPadding = Math.floor(Math.min(currentProject.canvas.widthPx, currentProject.canvas.heightPx) * 0.35);
+    const normalizedPadding = Math.max(0, Math.min(maxPadding, Math.round(paddingPx)));
+    const currentPadding = currentProject.canvas.paddingPx ?? 0;
+    if (currentPadding === normalizedPadding) return;
+
+    const nextProject = {
+      ...currentProject,
+      canvas: {
+        ...currentProject.canvas,
+        paddingPx: normalizedPadding,
+      },
+      updatedAt: Date.now(),
+    };
+
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      buildHistoryEntry(
+        'updateCanvasPadding',
+        { paddingPx: normalizedPadding },
+        createSnapshot(nextProject),
+      ),
     ];
 
     set({

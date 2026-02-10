@@ -454,6 +454,7 @@ export class ProjectService {
         widthPx: 3000,
         heightPx: 3000,
         background: { type: 'color', color: '#ffffff' },
+        paddingPx: 0,
         spacingPx: 24,
         cornerRadiusPx: 28,
       },

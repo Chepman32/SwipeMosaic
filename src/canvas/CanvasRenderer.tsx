@@ -42,6 +42,9 @@ export default function CanvasRenderer({
 
   const scaledWidth = canvas.widthPx * canvasScale;
   const scaledHeight = canvas.heightPx * canvasScale;
+  const paddingPx = Math.max(0, canvas.paddingPx ?? 0);
+  const contentScaleX = Math.max(0.01, (canvas.widthPx - paddingPx * 2) / canvas.widthPx);
+  const contentScaleY = Math.max(0.01, (canvas.heightPx - paddingPx * 2) / canvas.heightPx);
 
   // Center canvas in viewport
   const offsetX = (width - scaledWidth) / 2;
@@ -60,23 +63,32 @@ export default function CanvasRenderer({
           {/* Background */}
           <CanvasBackground canvas={canvas} />
 
-          {/* Slots */}
-          {slots.map(slot => (
-            <SlotRenderer
-              key={slot.id}
-              slot={slot}
-              canvas={canvas}
-              isSelected={slot.id === selectedSlotId}
-              panDelta={slot.id === panningSlotId ? panDelta : null}
-            />
-          ))}
-
-          {/* Layers */}
-          {layers
-            .sort((a, b) => a.z - b.z)
-            .map(layer => (
-              <LayerRenderer key={layer.id} layer={layer} />
+          <Group
+            transform={[
+              { translateX: paddingPx },
+              { translateY: paddingPx },
+              { scaleX: contentScaleX },
+              { scaleY: contentScaleY },
+            ]}
+          >
+            {/* Slots */}
+            {slots.map(slot => (
+              <SlotRenderer
+                key={slot.id}
+                slot={slot}
+                canvas={canvas}
+                isSelected={slot.id === selectedSlotId}
+                panDelta={slot.id === panningSlotId ? panDelta : null}
+              />
             ))}
+
+            {/* Layers */}
+            {layers
+              .sort((a, b) => a.z - b.z)
+              .map(layer => (
+                <LayerRenderer key={layer.id} layer={layer} />
+              ))}
+          </Group>
         </Group>
       </Canvas>
     </View>
@@ -85,16 +97,38 @@ export default function CanvasRenderer({
 
 function CanvasBackground({ canvas }: { canvas: CollageProject['canvas'] }) {
   const { widthPx, heightPx, background } = canvas;
+  const borderWidth = canvas.border?.widthPx ?? 0;
+  const borderColor = canvas.border?.color ?? '#FFFFFF';
+  const cornerRadius = Math.max(0, canvas.cornerRadiusPx ?? 0);
+  const paddingPx = Math.max(0, canvas.paddingPx ?? 0);
+  const borderX = paddingPx + borderWidth / 2;
+  const borderY = paddingPx + borderWidth / 2;
+  const borderInnerWidth = Math.max(1, widthPx - paddingPx * 2 - borderWidth);
+  const borderInnerHeight = Math.max(1, heightPx - paddingPx * 2 - borderWidth);
 
   if (background.type === 'color') {
     return (
-      <Rect
-        x={0}
-        y={0}
-        width={widthPx}
-        height={heightPx}
-        color={background.color}
-      />
+      <>
+        <Rect
+          x={0}
+          y={0}
+          width={widthPx}
+          height={heightPx}
+          color={background.color}
+        />
+        {borderWidth > 0 && (
+          <RoundedRect
+            x={borderX}
+            y={borderY}
+            width={borderInnerWidth}
+            height={borderInnerHeight}
+            r={cornerRadius}
+            color={borderColor}
+            style="stroke"
+            strokeWidth={borderWidth}
+          />
+        )}
+      </>
     );
   }
 
@@ -206,6 +240,17 @@ function SlotRenderer({
           width={slotWidth}
           height={slotHeight}
           r={shape.rx}
+          color={border.color}
+          style="stroke"
+          strokeWidth={border.widthPx}
+        />
+      )}
+
+      {border && shape.type === 'circle' && (
+        <Circle
+          cx={slotWidth / 2}
+          cy={slotHeight / 2}
+          r={Math.min(slotWidth, slotHeight) / 2}
           color={border.color}
           style="stroke"
           strokeWidth={border.widthPx}

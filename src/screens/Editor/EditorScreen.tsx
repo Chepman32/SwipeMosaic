@@ -11,6 +11,7 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import Slider from '@react-native-community/slider';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
@@ -44,6 +45,9 @@ export default function EditorScreen() {
     updateSlot,
     updateCanvasBackground,
     updateCanvasRatio,
+    updateCanvasBorderWidth,
+    updateCanvasCornerRadius,
+    updateCanvasPadding,
     undo,
     redo,
   } = useEditorStore();
@@ -52,6 +56,8 @@ export default function EditorScreen() {
   const [panDelta, setPanDelta] = useState<{ x: number; y: number } | null>(null);
   const [isBackgroundPickerVisible, setIsBackgroundPickerVisible] = useState(false);
   const [isRatioPickerVisible, setIsRatioPickerVisible] = useState(false);
+  const [isProjectSetupVisible, setIsProjectSetupVisible] = useState(false);
+  const [projectSetupTab, setProjectSetupTab] = useState<'border' | 'corners' | 'padding'>('border');
   const RATIO_OPTIONS = [
     { label: '1:1', width: 3000, height: 3000 },
     { label: '4:5', width: 2400, height: 3000 },
@@ -117,6 +123,12 @@ export default function EditorScreen() {
   useEffect(() => {
     if (!selectedSlotId) {
       setSwapSourceSlotId(null);
+    }
+  }, [selectedSlotId]);
+
+  useEffect(() => {
+    if (selectedSlotId) {
+      setIsProjectSetupVisible(false);
     }
   }, [selectedSlotId]);
 
@@ -402,10 +414,32 @@ export default function EditorScreen() {
     setIsRatioPickerVisible(false);
   };
 
+  const handleProjectSetupPress = () => {
+    setIsProjectSetupVisible(prev => !prev);
+  };
+
+  const borderWidthValue = currentProject?.canvas.border?.widthPx ?? 0;
+  const cornerRadiusValue = currentProject?.canvas.cornerRadiusPx ?? 0;
+  const paddingValue = currentProject?.canvas.paddingPx ?? 0;
+
   const getCanvasScale = useCallback(() => {
     if (!currentProject) return 1;
-    const scaleX = (SCREEN_WIDTH - 32) / currentProject.canvas.widthPx;
+    const scaleX = SCREEN_WIDTH / currentProject.canvas.widthPx;
     const scaleY = CANVAS_HEIGHT / currentProject.canvas.heightPx;
+    return Math.min(scaleX, scaleY);
+  }, [currentProject]);
+
+  const getCompositionScale = useCallback(() => {
+    if (!currentProject) return 1;
+    const padding = Math.max(0, currentProject.canvas.paddingPx ?? 0);
+    const scaleX = Math.max(
+      0.01,
+      (currentProject.canvas.widthPx - padding * 2) / currentProject.canvas.widthPx,
+    );
+    const scaleY = Math.max(
+      0.01,
+      (currentProject.canvas.heightPx - padding * 2) / currentProject.canvas.heightPx,
+    );
     return Math.min(scaleX, scaleY);
   }, [currentProject]);
 
@@ -439,12 +473,12 @@ export default function EditorScreen() {
     const slot = currentProject.slots.find(s => s.id === targetSlotId);
     if (!slot?.media) return;
 
-    const totalScale = getCanvasScale() * (slot.transform.scale || 1);
+    const totalScale = getCanvasScale() * getCompositionScale() * (slot.transform.scale || 1);
     setPanDelta({
       x: translationX / totalScale,
       y: translationY / totalScale,
     });
-  }, [currentProject, getCanvasScale]);
+  }, [currentProject, getCanvasScale, getCompositionScale]);
 
   const handleSlotPanEnd = useCallback((translationX: number, translationY: number) => {
     if (!isSlotPanActive.current) return;
@@ -461,7 +495,7 @@ export default function EditorScreen() {
       return;
     }
 
-    const totalScale = getCanvasScale() * (slot.transform.scale || 1);
+    const totalScale = getCanvasScale() * getCompositionScale() * (slot.transform.scale || 1);
     const dx = translationX / totalScale;
     const dy = translationY / totalScale;
 
@@ -479,7 +513,7 @@ export default function EditorScreen() {
 
     updateSlot(targetSlotId, { mediaOffset: newOffset });
     setPanDelta(null);
-  }, [currentProject, getCanvasScale, updateSlot]);
+  }, [currentProject, getCanvasScale, getCompositionScale, updateSlot]);
 
   if (loading) {
     return (
@@ -542,7 +576,7 @@ export default function EditorScreen() {
           >
             <CanvasRenderer
               project={currentProject}
-              width={SCREEN_WIDTH - 32}
+              width={SCREEN_WIDTH}
               height={CANVAS_HEIGHT}
               selectedSlotId={selectedSlotId}
               panningSlotId={panDelta ? activePanSlotId.current : null}
@@ -575,6 +609,112 @@ export default function EditorScreen() {
           },
         ]}
       >
+        {!selectedSlot && isProjectSetupVisible && (
+          <View
+            style={[
+              styles.projectSetupPanel,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <View style={styles.projectSetupTabs}>
+              <TouchableOpacity
+                style={[
+                  styles.projectSetupTab,
+                  projectSetupTab === 'border' && {
+                    backgroundColor: theme.colors.primary,
+                  },
+                ]}
+                onPress={() => setProjectSetupTab('border')}
+              >
+                <Text
+                  style={[
+                    styles.projectSetupTabText,
+                    { color: projectSetupTab === 'border' ? theme.colors.bg : theme.colors.textMuted },
+                  ]}
+                >
+                  Border
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.projectSetupTab,
+                  projectSetupTab === 'corners' && {
+                    backgroundColor: theme.colors.primary,
+                  },
+                ]}
+                onPress={() => setProjectSetupTab('corners')}
+              >
+                <Text
+                  style={[
+                    styles.projectSetupTabText,
+                    { color: projectSetupTab === 'corners' ? theme.colors.bg : theme.colors.textMuted },
+                  ]}
+                >
+                  Rounded Corners
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.projectSetupTab,
+                  projectSetupTab === 'padding' && {
+                    backgroundColor: theme.colors.primary,
+                  },
+                ]}
+                onPress={() => setProjectSetupTab('padding')}
+              >
+                <Text
+                  style={[
+                    styles.projectSetupTabText,
+                    { color: projectSetupTab === 'padding' ? theme.colors.bg : theme.colors.textMuted },
+                  ]}
+                >
+                  Padding
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.projectSetupSliderRow}>
+              <Text style={[styles.projectSetupSliderValue, { color: theme.colors.textMuted }]}>
+                {projectSetupTab === 'border'
+                  ? `${Math.round(borderWidthValue)} px`
+                  : projectSetupTab === 'corners'
+                    ? `${Math.round(cornerRadiusValue)} px`
+                    : `${Math.round(paddingValue)} px`}
+              </Text>
+              <Slider
+                style={styles.projectSetupSlider}
+                minimumValue={0}
+                maximumValue={projectSetupTab === 'padding' ? 300 : projectSetupTab === 'corners' ? 160 : 64}
+                step={1}
+                value={
+                  projectSetupTab === 'border'
+                    ? borderWidthValue
+                    : projectSetupTab === 'corners'
+                      ? cornerRadiusValue
+                      : paddingValue
+                }
+                minimumTrackTintColor={theme.colors.primary}
+                maximumTrackTintColor={theme.colors.border}
+                thumbTintColor={theme.colors.primary}
+                onValueChange={value => {
+                  if (projectSetupTab === 'border') {
+                    updateCanvasBorderWidth(value);
+                    return;
+                  }
+                  if (projectSetupTab === 'corners') {
+                    updateCanvasCornerRadius(value);
+                    return;
+                  }
+                  updateCanvasPadding(value);
+                }}
+              />
+            </View>
+          </View>
+        )}
+
         {isSwapMode && (
           <Text style={[styles.panelTitle, { color: theme.colors.textMuted }]}>
             Tap another tile to swap
@@ -631,10 +771,10 @@ export default function EditorScreen() {
                   Background
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.toolButton} onPress={handleSave}>
-                <Text style={styles.toolIcon}>💾</Text>
+              <TouchableOpacity style={styles.toolButton} onPress={handleProjectSetupPress}>
+                <Text style={styles.toolIcon}>🛠️</Text>
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
-                  Save
+                  Project Setup
                 </Text>
               </TouchableOpacity>
             </>
@@ -765,30 +905,36 @@ function findSlotAtPoint(
 ): SlotSpec | null {
   const { canvas, slots } = project;
 
-  const scaleX = (SCREEN_WIDTH - 32) / canvas.widthPx;
+  const scaleX = SCREEN_WIDTH / canvas.widthPx;
   const scaleY = CANVAS_HEIGHT / canvas.heightPx;
   const canvasScale = Math.min(scaleX, scaleY);
 
   const scaledWidth = canvas.widthPx * canvasScale;
   const scaledHeight = canvas.heightPx * canvasScale;
 
-  const offsetX = ((SCREEN_WIDTH - 32) - scaledWidth) / 2;
+  const offsetX = (SCREEN_WIDTH - scaledWidth) / 2;
   const offsetY = (CANVAS_HEIGHT - scaledHeight) / 2;
 
   const canvasX = (tapX - offsetX) / canvasScale;
   const canvasY = (tapY - offsetY) / canvasScale;
 
+  const paddingPx = Math.max(0, canvas.paddingPx ?? 0);
+  const contentScaleX = Math.max(0.01, (canvas.widthPx - paddingPx * 2) / canvas.widthPx);
+  const contentScaleY = Math.max(0.01, (canvas.heightPx - paddingPx * 2) / canvas.heightPx);
+  const contentX = (canvasX - paddingPx) / contentScaleX;
+  const contentY = (canvasY - paddingPx) / contentScaleY;
+
   if (
-    canvasX < 0 ||
-    canvasY < 0 ||
-    canvasX > canvas.widthPx ||
-    canvasY > canvas.heightPx
+    contentX < 0 ||
+    contentY < 0 ||
+    contentX > canvas.widthPx ||
+    contentY > canvas.heightPx
   ) {
     return null;
   }
 
   for (let i = slots.length - 1; i >= 0; i--) {
-    if (isPointInsideSlot(slots[i], canvasX, canvasY)) {
+    if (isPointInsideSlot(slots[i], contentX, contentY)) {
       return slots[i];
     }
   }
@@ -864,7 +1010,7 @@ const styles = StyleSheet.create({
   },
   canvas: {
     flex: 1,
-    padding: 16,
+    paddingVertical: 16,
   },
   canvasPlaceholder: {
     flex: 1,
@@ -894,6 +1040,42 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#6B7280',
     marginBottom: 12,
+  },
+  projectSetupPanel: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+  },
+  projectSetupTabs: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    gap: 8,
+  },
+  projectSetupTab: {
+    flex: 1,
+    borderRadius: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  projectSetupTabText: {
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  projectSetupSliderRow: {
+    width: '100%',
+  },
+  projectSetupSliderValue: {
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'right',
+    marginBottom: 4,
+  },
+  projectSetupSlider: {
+    width: '100%',
+    height: 36,
   },
   toolsRow: {
     flexDirection: 'row',
