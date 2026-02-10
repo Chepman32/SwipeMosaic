@@ -10,8 +10,15 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Image,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  SlideInDown,
+  SlideOutDown,
+} from 'react-native-reanimated';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
@@ -31,6 +38,10 @@ type EditorRouteProp = RouteProp<RootStackParamList, 'Editor'>;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CANVAS_HEIGHT = SCREEN_HEIGHT * 0.6;
 const AUTOSAVE_DEBOUNCE_MS = 500;
+const RATIO_TOOL_ICON = require('../../assets/icons/aspect-ratio-3d-icon.png');
+const SHUFFLE_TOOL_ICON = require('../../assets/icons/shuffle.png');
+const BACKGROUND_TOOL_ICON = require('../../assets/icons/bg.png');
+const PROJECT_SETUP_TOOL_ICON = require('../../assets/icons/setup.png');
 
 export default function EditorScreen() {
   const { theme } = useAppTheme();
@@ -618,7 +629,9 @@ export default function EditorScreen() {
         ]}
       >
         {!selectedSlot && isProjectSetupVisible && (
-          <View
+          <Animated.View
+            entering={SlideInDown.duration(220)}
+            exiting={SlideOutDown.duration(180)}
             style={[
               styles.projectSetupPanel,
               {
@@ -720,7 +733,7 @@ export default function EditorScreen() {
                 }}
               />
             </View>
-          </View>
+          </Animated.View>
         )}
 
         {isSwapMode && (
@@ -728,8 +741,13 @@ export default function EditorScreen() {
             Tap another tile to swap
           </Text>
         )}
-        <View style={styles.toolsRow}>
-          {selectedSlot ? (
+        {selectedSlot ? (
+          <Animated.View
+            key="selected-tools"
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(120)}
+            style={styles.toolsRow}
+          >
             <>
               <TouchableOpacity
                 style={[styles.toolButton, isSwapMode && styles.toolButtonActive]}
@@ -759,35 +777,42 @@ export default function EditorScreen() {
                 </Text>
               </TouchableOpacity>
             </>
-          ) : (
+          </Animated.View>
+        ) : (
+          <Animated.View
+            key="main-tools"
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(120)}
+            style={styles.toolsRow}
+          >
             <>
               <TouchableOpacity style={styles.toolButton} onPress={handleRatioPress}>
-                <Text style={styles.toolIcon}>📐</Text>
+                <Image source={RATIO_TOOL_ICON} style={styles.toolIconImage} resizeMode="contain" />
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
                   Ratio
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleShuffle}>
-                <Text style={styles.toolIcon}>🔀</Text>
+                <Image source={SHUFFLE_TOOL_ICON} style={styles.toolIconImage} resizeMode="contain" />
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
                   Shuffle
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleBackgroundPress}>
-                <Text style={styles.toolIcon}>🧱</Text>
+                <Image source={BACKGROUND_TOOL_ICON} style={styles.toolIconImage} resizeMode="contain" />
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
                   Background
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleProjectSetupPress}>
-                <Text style={styles.toolIcon}>🛠️</Text>
+                <Image source={PROJECT_SETUP_TOOL_ICON} style={styles.toolIconImage} resizeMode="contain" />
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
                   Project Setup
                 </Text>
               </TouchableOpacity>
             </>
-          )}
-        </View>
+          </Animated.View>
+        )}
       </View>
 
       <Modal
@@ -810,30 +835,32 @@ export default function EditorScreen() {
             ]}
             onPress={() => {}}
           >
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.backgroundCarousel}
-            >
-              {BACKGROUND_COLORS.map(color => {
-                const isSelected =
-                  currentProject?.canvas.background.type === 'color' &&
-                  currentProject.canvas.background.color.toLowerCase() === color.toLowerCase();
+            <Animated.View entering={SlideInDown.duration(220)}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.backgroundCarousel}
+              >
+                {BACKGROUND_COLORS.map(color => {
+                  const isSelected =
+                    currentProject?.canvas.background.type === 'color' &&
+                    currentProject.canvas.background.color.toLowerCase() === color.toLowerCase();
 
-                return (
-                  <TouchableOpacity
-                    key={color}
-                    style={[
-                      styles.backgroundColorSwatch,
-                      { backgroundColor: color },
-                      { borderColor: theme.colors.border },
-                      isSelected && [styles.backgroundColorSwatchSelected, { borderColor: theme.colors.primary }],
-                    ]}
-                    onPress={() => handleSelectBackgroundColor(color)}
-                  />
-                );
-              })}
-            </ScrollView>
+                  return (
+                    <TouchableOpacity
+                      key={color}
+                      style={[
+                        styles.backgroundColorSwatch,
+                        { backgroundColor: color },
+                        { borderColor: theme.colors.border },
+                        isSelected && [styles.backgroundColorSwatchSelected, { borderColor: theme.colors.primary }],
+                      ]}
+                      onPress={() => handleSelectBackgroundColor(color)}
+                    />
+                  );
+                })}
+              </ScrollView>
+            </Animated.View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -858,47 +885,49 @@ export default function EditorScreen() {
             ]}
             onPress={() => {}}
           >
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.ratioCarousel}
-            >
-              {RATIO_OPTIONS.map(option => {
-                const isActive =
-                  currentProject?.canvas.widthPx === option.width &&
-                  currentProject?.canvas.heightPx === option.height;
+            <Animated.View entering={SlideInDown.duration(220)}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.ratioCarousel}
+              >
+                {RATIO_OPTIONS.map(option => {
+                  const isActive =
+                    currentProject?.canvas.widthPx === option.width &&
+                    currentProject?.canvas.heightPx === option.height;
 
-                return (
-                  <TouchableOpacity
-                    key={option.label}
-                    style={[
-                      styles.ratioOption,
-                      { borderColor: theme.colors.border },
-                      isActive && [styles.ratioOptionActive, { borderColor: theme.colors.primary }],
-                    ]}
-                    onPress={() => handleSelectRatio(option.width, option.height)}
-                  >
-                    <View
+                  return (
+                    <TouchableOpacity
+                      key={option.label}
                       style={[
-                        styles.ratioPreview,
-                        {
-                          aspectRatio: option.width / option.height,
-                          backgroundColor: isActive ? theme.colors.primary : theme.colors.border,
-                        },
+                        styles.ratioOption,
+                        { borderColor: theme.colors.border },
+                        isActive && [styles.ratioOptionActive, { borderColor: theme.colors.primary }],
                       ]}
-                    />
-                    <Text
-                      style={[
-                        styles.ratioLabel,
-                        { color: isActive ? theme.colors.primary : theme.colors.textMuted },
-                      ]}
+                      onPress={() => handleSelectRatio(option.width, option.height)}
                     >
-                      {option.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                      <View
+                        style={[
+                          styles.ratioPreview,
+                          {
+                            aspectRatio: option.width / option.height,
+                            backgroundColor: isActive ? theme.colors.primary : theme.colors.border,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.ratioLabel,
+                          { color: isActive ? theme.colors.primary : theme.colors.textMuted },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </Animated.View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1103,6 +1132,11 @@ const styles = StyleSheet.create({
   },
   toolIcon: {
     fontSize: 32,
+    marginBottom: 4,
+  },
+  toolIconImage: {
+    width: 36,
+    height: 36,
     marginBottom: 4,
   },
   toolLabel: {

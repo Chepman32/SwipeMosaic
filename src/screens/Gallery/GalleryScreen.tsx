@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { CollageProject } from '../../types/project';
 import { useAppTheme } from '../../theme/useAppTheme';
+const SETTINGS_ICON = require('../../assets/icons/settings.png');
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Gallery'>;
 
@@ -105,7 +106,7 @@ export default function GalleryScreen() {
       >
         <Text style={[styles.title, { color: theme.colors.text }]}>My Collages</Text>
         <TouchableOpacity onPress={handleSettings}>
-          <Text style={styles.settingsIcon}>⚙️</Text>
+          <Image source={SETTINGS_ICON} style={styles.settingsIconImage} resizeMode="contain" />
         </TouchableOpacity>
       </View>
 
@@ -311,6 +312,10 @@ const styles = StyleSheet.create({
   },
   settingsIcon: {
     fontSize: 24,
+  },
+  settingsIconImage: {
+    width: 24,
+    height: 24,
   },
   list: {
     padding: 16,
