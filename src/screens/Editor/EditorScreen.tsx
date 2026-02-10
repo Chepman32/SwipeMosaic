@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,7 @@ export default function EditorScreen() {
   const route = useRoute<EditorRouteProp>();
   const { currentProject, setProject, updateSlot, undo, redo } = useEditorStore();
   const [loading, setLoading] = useState(true);
+  const hasRequestedInitialPhotos = useRef(false);
 
   const isNewProject = !route.params?.projectId;
 
@@ -56,10 +57,13 @@ export default function EditorScreen() {
   };
 
   useEffect(() => {
-    if (!loading && isNewProject) {
-      handleAddPhotos();
+    if (loading || !isNewProject || !currentProject || hasRequestedInitialPhotos.current) {
+      return;
     }
-  }, [loading]);
+
+    hasRequestedInitialPhotos.current = true;
+    handleAddPhotos();
+  }, [loading, isNewProject, currentProject]);
 
   const handleExport = () => {
     if (currentProject) {

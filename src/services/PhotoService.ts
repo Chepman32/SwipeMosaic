@@ -99,21 +99,15 @@ export class PhotoService {
     }
 
     try {
-      // Copy to app's document directory
-      const fileName = `${generateUUID()}.jpg`;
-      const destPath = `${RNFS.DocumentDirectoryPath}/media/${fileName}`;
+      const sourceUri =
+        (asset as Asset & { originalPath?: string }).originalPath || asset.uri;
 
-      // Ensure directory exists
-      await RNFS.mkdir(`${RNFS.DocumentDirectoryPath}/media`);
-
-      // Copy file
-      await RNFS.copyFile(asset.uri, destPath);
-
-      // Calculate hash for deduplication
-      const hash = await this.calculateHash(destPath);
+      const copiedPath = await this.copyToAppStorage(sourceUri);
+      const path = copiedPath ?? sourceUri;
+      const hash = await this.calculateHash(path);
 
       return {
-        path: destPath,
+        path,
         width: asset.width,
         height: asset.height,
         hash,
@@ -124,10 +118,46 @@ export class PhotoService {
     }
   }
 
+  private async copyToAppStorage(sourcePath: string): Promise<string | null> {
+    try {
+      const normalizedSource = sourcePath.startsWith('file://')
+        ? sourcePath.replace('file://', '')
+        : sourcePath;
+
+      if (
+        normalizedSource.startsWith('content://') ||
+        normalizedSource.startsWith('ph://') ||
+        normalizedSource.startsWith('assets-library://')
+      ) {
+        return null;
+      }
+
+      const fileName = `${generateUUID()}.jpg`;
+      const destPath = `${RNFS.DocumentDirectoryPath}/media/${fileName}`;
+      await RNFS.mkdir(`${RNFS.DocumentDirectoryPath}/media`);
+      await RNFS.copyFile(normalizedSource, destPath);
+      return destPath;
+    } catch (error) {
+      return null;
+    }
+  }
+
   private async calculateHash(filePath: string): Promise<string> {
     try {
+      if (
+        filePath.startsWith('content://') ||
+        filePath.startsWith('ph://') ||
+        filePath.startsWith('assets-library://')
+      ) {
+        return `${filePath}-${Date.now()}`;
+      }
+
+      const normalizedPath = filePath.startsWith('file://')
+        ? filePath.replace('file://', '')
+        : filePath;
+
       // Simple hash based on file stats
-      const stats = await RNFS.stat(filePath);
+      const stats = await RNFS.stat(normalizedPath);
       return `${stats.size}-${stats.mtime}`;
     } catch (error) {
       return generateUUID();

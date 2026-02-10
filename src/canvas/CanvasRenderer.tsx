@@ -101,7 +101,7 @@ function SlotRenderer({
   const x = transform.x;
   const y = transform.y;
 
-  const image = useImage(media?.path ?? null);
+  const image = useImage(normalizeImageSource(media?.path));
 
   // Build clip path for the slot shape
   const clipPath = React.useMemo(() => {
@@ -170,6 +170,17 @@ function SlotRenderer({
       )}
     </Group>
   );
+}
+
+function normalizeImageSource(path?: string): string | null {
+  if (!path) return null;
+  if (path.startsWith('file://') || path.startsWith('content://') || path.startsWith('ph://') || path.startsWith('assets-library://')) {
+    return path;
+  }
+  if (path.startsWith('/')) {
+    return `file://${path}`;
+  }
+  return path;
 }
 
 function LayerRenderer({ layer }: { layer: LayerSpec }) {
