@@ -26,6 +26,7 @@ type EditorRouteProp = RouteProp<RootStackParamList, 'Editor'>;
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CANVAS_HEIGHT = SCREEN_HEIGHT * 0.6;
+const AUTOSAVE_DEBOUNCE_MS = 500;
 
 export default function EditorScreen() {
   const navigation = useNavigation<NavigationProp>();
@@ -47,6 +48,8 @@ export default function EditorScreen() {
   const hasRequestedInitialPhotos = useRef(false);
   const isSlotPanActive = useRef(false);
   const activePanSlotId = useRef<string | null>(null);
+  const autosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestProjectRef = useRef<CollageProject | null>(null);
   const BACKGROUND_COLORS = [
     '#FFFFFF',
     '#F3F4F6',
@@ -102,6 +105,50 @@ export default function EditorScreen() {
       setSwapSourceSlotId(null);
     }
   }, [selectedSlotId]);
+
+  useEffect(() => {
+    latestProjectRef.current = currentProject;
+  }, [currentProject]);
+
+  useEffect(() => {
+    if (loading || !currentProject) {
+      return;
+    }
+
+    if (autosaveTimeoutRef.current) {
+      clearTimeout(autosaveTimeoutRef.current);
+    }
+
+    autosaveTimeoutRef.current = setTimeout(() => {
+      const projectToSave = latestProjectRef.current;
+      if (projectToSave) {
+        ProjectService.autoSave(projectToSave).catch(error => {
+          console.error('Auto-save failed:', error);
+        });
+      }
+    }, AUTOSAVE_DEBOUNCE_MS);
+
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current);
+      }
+    };
+  }, [loading, currentProject]);
+
+  useEffect(() => {
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current);
+      }
+
+      const projectToSave = latestProjectRef.current;
+      if (projectToSave) {
+        ProjectService.saveProject(projectToSave).catch(error => {
+          console.error('Failed to persist project on exit:', error);
+        });
+      }
+    };
+  }, []);
 
   const handleExport = () => {
     if (currentProject) {

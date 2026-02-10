@@ -202,11 +202,22 @@ export class PhotoService {
     }
 
     try {
-      const sourceUri =
-        (asset as Asset & { originalPath?: string }).originalPath || asset.uri;
+      const originalPath = (asset as Asset & { originalPath?: string }).originalPath;
+      const sourceCandidates = [asset.uri, originalPath].filter(
+        (value): value is string => Boolean(value),
+      );
 
-      const copiedPath = await this.copyToAppStorage(sourceUri);
-      const path = copiedPath ?? sourceUri;
+      let copiedPath: string | null = null;
+      let fallbackPath = asset.uri;
+      for (const source of sourceCandidates) {
+        fallbackPath = source;
+        copiedPath = await this.copyToAppStorage(source, asset.width, asset.height);
+        if (copiedPath) {
+          break;
+        }
+      }
+
+      const path = copiedPath ?? fallbackPath;
       const hash = await this.calculateHash(path);
 
       return {
@@ -221,26 +232,47 @@ export class PhotoService {
     }
   }
 
-  private async copyToAppStorage(sourcePath: string): Promise<string | null> {
+  private async copyToAppStorage(
+    sourcePath: string,
+    sourceWidth?: number,
+    sourceHeight?: number,
+  ): Promise<string | null> {
     try {
+      const fileName = `${generateUUID()}.jpg`;
+      const destPath = `${RNFS.DocumentDirectoryPath}/media/${fileName}`;
+      await RNFS.mkdir(`${RNFS.DocumentDirectoryPath}/media`);
+
+      if (
+        Platform.OS === 'ios' &&
+        (sourcePath.startsWith('ph://') || sourcePath.startsWith('assets-library://')) &&
+        sourceWidth &&
+        sourceHeight
+      ) {
+        await RNFS.copyAssetsFileIOS(
+          sourcePath,
+          destPath,
+          sourceWidth,
+          sourceHeight,
+          1,
+          1,
+          'contain',
+        );
+        return destPath;
+      }
+
       const normalizedSource = sourcePath.startsWith('file://')
         ? sourcePath.replace('file://', '')
         : sourcePath;
 
-      if (
-        normalizedSource.startsWith('content://') ||
-        normalizedSource.startsWith('ph://') ||
-        normalizedSource.startsWith('assets-library://')
-      ) {
-        return null;
+      try {
+        await RNFS.copyFile(normalizedSource, destPath);
+        return destPath;
+      } catch {
+        await RNFS.copyFile(sourcePath, destPath);
+        return destPath;
       }
-
-      const fileName = `${generateUUID()}.jpg`;
-      const destPath = `${RNFS.DocumentDirectoryPath}/media/${fileName}`;
-      await RNFS.mkdir(`${RNFS.DocumentDirectoryPath}/media`);
-      await RNFS.copyFile(normalizedSource, destPath);
-      return destPath;
     } catch (error) {
+      console.warn('Failed to copy picked asset to app storage:', error);
       return null;
     }
   }

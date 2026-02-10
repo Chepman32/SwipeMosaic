@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -6,8 +6,9 @@ import {
   TouchableOpacity,
   FlatList,
   SafeAreaView,
+  Image,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../app/Navigation';
 import { CollageProject } from '../../types/project';
@@ -19,9 +20,11 @@ export default function GalleryScreen() {
   const [projects, setProjects] = useState<CollageProject[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadProjects();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadProjects();
+    }, []),
+  );
 
   const loadProjects = async () => {
     try {
@@ -54,9 +57,8 @@ export default function GalleryScreen() {
       onPress={() => handleOpenProject(item.id)}
     >
       <View style={styles.projectThumbnail}>
-        <Text style={styles.thumbnailPlaceholder}>📷</Text>
+        <ProjectPreview project={item} />
       </View>
-      <Text style={styles.projectName}>{item.name}</Text>
       <Text style={styles.projectDate}>
         {new Date(item.updatedAt).toLocaleDateString()}
       </Text>
@@ -103,6 +105,113 @@ export default function GalleryScreen() {
   );
 }
 
+function normalizeImageSource(path?: string): string | null {
+  if (!path) return null;
+  if (
+    path.startsWith('file://') ||
+    path.startsWith('content://') ||
+    path.startsWith('ph://') ||
+    path.startsWith('assets-library://')
+  ) {
+    return path;
+  }
+  if (path.startsWith('/')) {
+    return `file://${path}`;
+  }
+  return path;
+}
+
+function ProjectPreview({
+  project,
+}: {
+  project: CollageProject;
+}) {
+  const [size, setSize] = useState(0);
+  if (size <= 0) {
+    return <View style={styles.previewCanvas} onLayout={e => setSize(e.nativeEvent.layout.width)} />;
+  }
+
+  const canvasScale = Math.min(
+    size / project.canvas.widthPx,
+    size / project.canvas.heightPx,
+  );
+  const scaledWidth = project.canvas.widthPx * canvasScale;
+  const scaledHeight = project.canvas.heightPx * canvasScale;
+  const offsetX = (size - scaledWidth) / 2;
+  const offsetY = (size - scaledHeight) / 2;
+  const backgroundColor =
+    project.canvas.background.type === 'color'
+      ? project.canvas.background.color
+      : '#FFFFFF';
+
+  return (
+    <View
+      style={styles.previewCanvas}
+      onLayout={e => {
+        const nextSize = e.nativeEvent.layout.width;
+        if (nextSize > 0 && Math.abs(nextSize - size) > 0.5) {
+          setSize(nextSize);
+        }
+      }}
+    >
+      <View
+        style={[
+          styles.previewFrame,
+          {
+            width: scaledWidth,
+            height: scaledHeight,
+            left: offsetX,
+            top: offsetY,
+            backgroundColor,
+          },
+        ]}
+      />
+
+      {project.slots.map(slot => {
+        const slotX = offsetX + slot.transform.x * canvasScale;
+        const slotY = offsetY + slot.transform.y * canvasScale;
+        const slotWidth = slot.width * canvasScale;
+        const slotHeight = slot.height * canvasScale;
+        const rotation = `${slot.transform.rotationDeg}deg`;
+        const mediaUri = normalizeImageSource(slot.media?.path);
+
+        return (
+          <View
+            key={slot.id}
+            style={[
+              styles.previewSlot,
+              {
+                left: slotX,
+                top: slotY,
+                width: slotWidth,
+                height: slotHeight,
+                borderRadius: slot.shape.type === 'circle' ? slotWidth / 2 : 4,
+                transform: [{ rotate: rotation }],
+              },
+            ]}
+          >
+            {mediaUri ? (
+              <Image
+                source={{ uri: mediaUri }}
+                style={[
+                  styles.previewImage,
+                  {
+                    transform: [
+                      { translateX: (slot.mediaOffset?.x ?? 0) * canvasScale },
+                      { translateY: (slot.mediaOffset?.y ?? 0) * canvasScale },
+                    ],
+                  },
+                ]}
+                resizeMode="cover"
+              />
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -145,22 +254,29 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     backgroundColor: '#F3F4F6',
     borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
+    overflow: 'hidden',
     marginBottom: 8,
   },
-  thumbnailPlaceholder: {
-    fontSize: 48,
+  previewCanvas: {
+    flex: 1,
+    position: 'relative',
   },
-  projectName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 4,
+  previewFrame: {
+    position: 'absolute',
+  },
+  previewSlot: {
+    position: 'absolute',
+    overflow: 'hidden',
+    backgroundColor: '#E5E7EB',
+  },
+  previewImage: {
+    width: '100%',
+    height: '100%',
   },
   projectDate: {
     fontSize: 12,
     color: '#6B7280',
+    marginTop: 2,
   },
   emptyState: {
     flex: 1,
