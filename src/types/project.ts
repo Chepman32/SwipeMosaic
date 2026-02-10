@@ -32,6 +32,8 @@ export type BackgroundSpec =
 
 export interface SlotSpec {
   id: UUID;
+  width: number;
+  height: number;
   shape: ShapeSpec;
   transform: Transform2D;
   media?: MediaRef;

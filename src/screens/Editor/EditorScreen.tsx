@@ -26,7 +26,7 @@ const CANVAS_HEIGHT = SCREEN_HEIGHT * 0.6;
 export default function EditorScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<EditorRouteProp>();
-  const { currentProject, setProject, undo, redo } = useEditorStore();
+  const { currentProject, setProject, updateSlot, undo, redo } = useEditorStore();
   const [loading, setLoading] = useState(true);
 
   const isNewProject = !route.params?.projectId;
@@ -68,11 +68,15 @@ export default function EditorScreen() {
   };
 
   const handleAddPhotos = async () => {
-    const photos = await PhotoService.pickPhotos(9);
-    if (photos.length > 0) {
-      Alert.alert('Success', `Added ${photos.length} photos`);
-      // TODO: Add photos to slots
-    }
+    const emptySlots = currentProject?.slots.filter(s => !s.media) ?? [];
+    if (emptySlots.length === 0) return;
+
+    const photos = await PhotoService.pickPhotos(emptySlots.length);
+    photos.forEach((photo, i) => {
+      if (i < emptySlots.length) {
+        updateSlot(emptySlots[i].id, { media: photo });
+      }
+    });
   };
 
   const handleSave = async () => {

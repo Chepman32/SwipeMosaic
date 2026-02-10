@@ -9,6 +9,7 @@ import {
   useImage,
   Group,
   Paint,
+  Skia,
 } from '@shopify/react-native-skia';
 import { StyleSheet, View } from 'react-native';
 import { CollageProject, SlotSpec, LayerSpec } from '../types/project';
@@ -91,23 +92,29 @@ function CanvasBackground({ canvas }: { canvas: CollageProject['canvas'] }) {
 
 function SlotRenderer({
   slot,
-  canvas,
 }: {
   slot: SlotSpec;
   canvas: CollageProject['canvas'];
 }) {
-  const { widthPx, heightPx, spacingPx } = canvas;
-  const { shape, transform, media, border, shadow, clipContent } = slot;
+  const { shape, transform, media, border, shadow, width: slotWidth, height: slotHeight } = slot;
 
-  // Calculate slot dimensions based on canvas and spacing
-  const slotWidth = (widthPx - spacingPx * 3) / 3; // Assuming 3x3 grid for now
-  const slotHeight = (heightPx - spacingPx * 3) / 3;
+  const x = transform.x;
+  const y = transform.y;
 
-  // Calculate position from normalized coordinates
-  const x = transform.x * widthPx + spacingPx;
-  const y = transform.y * heightPx + spacingPx;
+  const image = useImage(media?.path ?? null);
 
-  const image = useImage(media?.path);
+  // Build clip path for the slot shape
+  const clipPath = React.useMemo(() => {
+    const path = Skia.Path.Make();
+    if (shape.type === 'circle') {
+      path.addCircle(slotWidth / 2, slotHeight / 2, Math.min(slotWidth, slotHeight) / 2);
+    } else if (shape.type === 'rect') {
+      path.addRRect(Skia.RRectXY(Skia.XYWHRect(0, 0, slotWidth, slotHeight), shape.rx, shape.ry));
+    } else {
+      path.addRect(Skia.XYWHRect(0, 0, slotWidth, slotHeight));
+    }
+    return path;
+  }, [shape, slotWidth, slotHeight]);
 
   return (
     <Group
@@ -127,68 +134,26 @@ function SlotRenderer({
           height={slotHeight}
           r={shape.type === 'rect' ? shape.rx : 0}
           color={shadow.color}
-        >
-          <Paint style="fill" />
-        </RoundedRect>
+        />
       )}
 
-      {/* Slot shape with media */}
-      {shape.type === 'rect' && (
-        <>
-          {media && image && (
-            <RoundedRect
-              x={0}
-              y={0}
-              width={slotWidth}
-              height={slotHeight}
-              r={shape.rx}
-            >
-              <Image
-                image={image}
-                x={0}
-                y={0}
-                width={slotWidth}
-                height={slotHeight}
-                fit="cover"
-              />
-            </RoundedRect>
-          )}
-          {!media && (
-            <RoundedRect
-              x={0}
-              y={0}
-              width={slotWidth}
-              height={slotHeight}
-              r={shape.rx}
-              color="#F3F4F6"
-            />
-          )}
-        </>
-      )}
+      {/* Clipped slot content */}
+      <Group clip={clipPath}>
+        {/* Background placeholder */}
+        <Rect x={0} y={0} width={slotWidth} height={slotHeight} color="#F3F4F6" />
 
-      {shape.type === 'circle' && (
-        <>
-          {media && image ? (
-            <Circle cx={slotWidth / 2} cy={slotHeight / 2} r={slotWidth / 2}>
-              <Image
-                image={image}
-                x={0}
-                y={0}
-                width={slotWidth}
-                height={slotHeight}
-                fit="cover"
-              />
-            </Circle>
-          ) : (
-            <Circle
-              cx={slotWidth / 2}
-              cy={slotHeight / 2}
-              r={slotWidth / 2}
-              color="#F3F4F6"
-            />
-          )}
-        </>
-      )}
+        {/* Media image */}
+        {image && (
+          <Image
+            image={image}
+            x={0}
+            y={0}
+            width={slotWidth}
+            height={slotHeight}
+            fit="cover"
+          />
+        )}
+      </Group>
 
       {/* Border */}
       {border && shape.type === 'rect' && (

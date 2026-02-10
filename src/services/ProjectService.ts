@@ -1,9 +1,29 @@
-import { CollageProject } from '../types/project';
+import { CollageProject, SlotSpec } from '../types/project';
 import RNFS from 'react-native-fs';
 import { MMKV } from 'react-native-mmkv';
 import { generateUUID } from '../utils/uuid';
 
-const storage = new MMKV();
+type StorageLike = {
+  getString: (key: string) => string | undefined;
+  set: (key: string, value: string) => void;
+};
+
+function createStorage(): StorageLike {
+  try {
+    return new MMKV();
+  } catch (error) {
+    console.warn('MMKV unavailable, falling back to in-memory storage:', error);
+    const memory = new Map<string, string>();
+    return {
+      getString: key => memory.get(key),
+      set: (key, value) => {
+        memory.set(key, value);
+      },
+    };
+  }
+}
+
+const storage = createStorage();
 const PROJECTS_KEY = 'projects_index';
 
 export class ProjectService {
@@ -160,11 +180,85 @@ export class ProjectService {
     }
   }
 
+  private buildGridSlots(
+    cols: number,
+    rows: number,
+    canvasW: number,
+    canvasH: number,
+    spacing: number,
+    cornerRadius: number,
+  ): SlotSpec[] {
+    const slotW = (canvasW - spacing * (cols + 1)) / cols;
+    const slotH = (canvasH - spacing * (rows + 1)) / rows;
+    const slots: SlotSpec[] = [];
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        slots.push({
+          id: generateUUID(),
+          width: slotW,
+          height: slotH,
+          shape: { type: 'rect', rx: cornerRadius, ry: cornerRadius },
+          transform: {
+            x: spacing + col * (slotW + spacing),
+            y: spacing + row * (slotH + spacing),
+            scale: 1,
+            rotationDeg: 0,
+          },
+          clipContent: true,
+        });
+      }
+    }
+    return slots;
+  }
+
+  private buildTemplateSlots(templateId: string): SlotSpec[] {
+    const W = 3000;
+    const H = 3000;
+    const S = 24;
+    const R = 28;
+
+    switch (templateId) {
+      case '2x2':
+        return this.buildGridSlots(2, 2, W, H, S, R);
+      case '3x3':
+        return this.buildGridSlots(3, 3, W, H, S, R);
+      case '1x2':
+        return this.buildGridSlots(1, 2, W, H, S, R);
+      case '2x3':
+        return this.buildGridSlots(2, 3, W, H, S, R);
+      case 'heart': {
+        // Heart-like arrangement: 2 circles on top, 3 rects forming the body
+        const topR = 600;
+        return [
+          { id: generateUUID(), width: topR * 2, height: topR * 2, shape: { type: 'circle' }, transform: { x: W / 2 - topR * 2 - S / 2, y: S, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: topR * 2, height: topR * 2, shape: { type: 'circle' }, transform: { x: W / 2 + S / 2, y: S, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: W - S * 2, height: 800, shape: { type: 'rect', rx: R, ry: R }, transform: { x: S, y: topR * 2 - 200, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: W * 0.7, height: 700, shape: { type: 'rect', rx: R, ry: R }, transform: { x: W * 0.15, y: topR * 2 + 560, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: W * 0.35, height: 600, shape: { type: 'rect', rx: R, ry: R }, transform: { x: W * 0.325, y: topR * 2 + 1220, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+      case 'circle': {
+        // Large center circle + 4 smaller circles around it
+        const bigR = 800;
+        const smallR = 500;
+        return [
+          { id: generateUUID(), width: bigR * 2, height: bigR * 2, shape: { type: 'circle' }, transform: { x: W / 2 - bigR, y: H / 2 - bigR, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallR * 2, height: smallR * 2, shape: { type: 'circle' }, transform: { x: S, y: S, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallR * 2, height: smallR * 2, shape: { type: 'circle' }, transform: { x: W - smallR * 2 - S, y: S, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallR * 2, height: smallR * 2, shape: { type: 'circle' }, transform: { x: S, y: H - smallR * 2 - S, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallR * 2, height: smallR * 2, shape: { type: 'circle' }, transform: { x: W - smallR * 2 - S, y: H - smallR * 2 - S, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+      default:
+        return this.buildGridSlots(2, 2, W, H, S, R);
+    }
+  }
+
   async createProjectFromTemplate(
     templateId: string,
     name: string = 'Untitled Collage',
   ): Promise<CollageProject> {
-    // TODO: Load template from JSON files
     const project: CollageProject = {
       id: generateUUID(),
       name,
@@ -177,7 +271,7 @@ export class ProjectService {
         spacingPx: 24,
         cornerRadiusPx: 28,
       },
-      slots: [],
+      slots: this.buildTemplateSlots(templateId),
       layers: [],
       history: [],
       version: 1,

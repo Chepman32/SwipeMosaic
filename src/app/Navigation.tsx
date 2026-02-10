@@ -5,7 +5,6 @@ import SplashScreen from '../screens/Splash/SplashScreen';
 import OnboardingScreen from '../screens/Onboarding/OnboardingScreen';
 import GalleryScreen from '../screens/Gallery/GalleryScreen';
 import TemplatesScreen from '../screens/Templates/TemplatesScreen';
-import EditorScreen from '../screens/Editor/EditorScreen';
 import ExportScreen from '../screens/Export/ExportScreen';
 import SettingsScreen from '../screens/Settings/SettingsScreen';
 import PaywallScreen from '../screens/Paywall/PaywallScreen';
@@ -37,7 +36,10 @@ export default function Navigation() {
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="Gallery" component={GalleryScreen} />
         <Stack.Screen name="Templates" component={TemplatesScreen} />
-        <Stack.Screen name="Editor" component={EditorScreen} />
+        <Stack.Screen
+          name="Editor"
+          getComponent={() => require('../screens/Editor/EditorScreen').default}
+        />
         <Stack.Screen name="Export" component={ExportScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen
