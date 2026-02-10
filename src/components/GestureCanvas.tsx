@@ -121,64 +121,82 @@ export default function GestureCanvas({
       }
     });
 
-  // Single-finger slot pan gesture (image repositioning)
-  const slotPanGesture = Gesture.Pan()
+  // Shared flags to coordinate long-press-to-drag vs immediate pan
+  const isDragMode = useSharedValue(false);
+  const isPanStarted = useSharedValue(false);
+
+  // Long press triggers drag-swap mode (hold 300ms without moving > 25px)
+  const longPressTrigger = Gesture.LongPress()
+    .minDuration(300)
+    .maxDistance(25)
+    .onStart(e => {
+      // Only enter drag mode if the pan hasn't already started
+      if (!isPanStarted.value) {
+        isDragMode.value = true;
+        if (onSlotDragStart) {
+          runOnJS(onSlotDragStart)(e.x, e.y);
+        }
+      }
+    });
+
+  // Single-finger pan handles both image repositioning and drag-swap
+  const singleFingerPan = Gesture.Pan()
     .maxPointers(1)
     .activeOffsetX([-10, 10])
     .activeOffsetY([-10, 10])
     .onStart(e => {
-      if (onSlotPanStart) {
-        runOnJS(onSlotPanStart)(e.x, e.y);
+      if (isDragMode.value) {
+        // Already in drag mode (long press fired) — skip pan start
+      } else {
+        isPanStarted.value = true;
+        if (onSlotPanStart) {
+          runOnJS(onSlotPanStart)(e.x, e.y);
+        }
       }
     })
     .onUpdate(e => {
-      if (onSlotPan) {
-        runOnJS(onSlotPan)(e.translationX, e.translationY);
+      if (isDragMode.value) {
+        if (onSlotDragMove) {
+          runOnJS(onSlotDragMove)(e.x, e.y);
+        }
+      } else {
+        if (onSlotPan) {
+          runOnJS(onSlotPan)(e.translationX, e.translationY);
+        }
       }
     })
     .onEnd(e => {
-      if (onSlotPanEnd) {
-        runOnJS(onSlotPanEnd)(e.translationX, e.translationY);
-      }
-    });
-
-  // Hold and drag gesture for slot swap
-  const slotDragGesture = Gesture.Pan()
-    .maxPointers(1)
-    .activateAfterLongPress(300)
-    .onStart(e => {
-      if (onSlotDragStart) {
-        runOnJS(onSlotDragStart)(e.x, e.y);
+      if (isDragMode.value) {
+        if (onSlotDragEnd) {
+          runOnJS(onSlotDragEnd)(e.x, e.y);
+        }
+      } else {
+        if (onSlotPanEnd) {
+          runOnJS(onSlotPanEnd)(e.translationX, e.translationY);
+        }
       }
     })
-    .onUpdate(e => {
-      if (onSlotDragMove) {
-        runOnJS(onSlotDragMove)(e.x, e.y);
+    .onFinalize(e => {
+      // Clean up drag mode if long press fired but pan never activated
+      if (isDragMode.value && !isPanStarted.value) {
+        if (onSlotDragEnd) {
+          runOnJS(onSlotDragEnd)(e.x, e.y);
+        }
       }
-    })
-    .onEnd(e => {
-      if (onSlotDragEnd) {
-        runOnJS(onSlotDragEnd)(e.x, e.y);
-      }
+      isDragMode.value = false;
+      isPanStarted.value = false;
     });
 
-  // Long press gesture
-  const longPressGesture = Gesture.LongPress()
-    .minDuration(500)
-    .onEnd(e => {
-      if (onLongPress) {
-        runOnJS(onLongPress)(e.x, e.y);
-      }
-    });
+  // Long press + pan run simultaneously so LongPress can set the flag before pan moves
+  const dragAndPan = Gesture.Simultaneous(longPressTrigger, singleFingerPan);
 
-  // Compose gestures — slot pan and taps race: drag wins if moved, tap wins if lifted
+  // Compose gestures — dragAndPan races with taps: movement wins, lift wins tap
   const tapGesture = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
-  const fingerGesture = Gesture.Race(slotDragGesture, slotPanGesture, tapGesture);
+  const fingerGesture = Gesture.Race(dragAndPan, tapGesture);
   const composedGesture = Gesture.Simultaneous(
     panGesture,
     Gesture.Simultaneous(pinchGesture, rotationGesture),
     fingerGesture,
-    longPressGesture,
   );
 
   const animatedStyle = useAnimatedStyle(() => ({
