@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -38,6 +38,7 @@ export default function EditorScreen() {
   } = useEditorStore();
   const [loading, setLoading] = useState(true);
   const [swapSourceSlotId, setSwapSourceSlotId] = useState<string | null>(null);
+  const [panDelta, setPanDelta] = useState<{ x: number; y: number } | null>(null);
   const hasRequestedInitialPhotos = useRef(false);
 
   const isNewProject = !route.params?.projectId;
@@ -208,6 +209,53 @@ export default function EditorScreen() {
     setSwapSourceSlotId(null);
   };
 
+  const getCanvasScale = useCallback(() => {
+    if (!currentProject) return 1;
+    const scaleX = (SCREEN_WIDTH - 32) / currentProject.canvas.widthPx;
+    const scaleY = CANVAS_HEIGHT / currentProject.canvas.heightPx;
+    return Math.min(scaleX, scaleY);
+  }, [currentProject]);
+
+  const handleSlotPan = useCallback((translationX: number, translationY: number) => {
+    if (!selectedSlotId || !currentProject) return;
+    const slot = currentProject.slots.find(s => s.id === selectedSlotId);
+    if (!slot?.media) return;
+
+    const totalScale = getCanvasScale() * (slot.transform.scale || 1);
+    setPanDelta({
+      x: translationX / totalScale,
+      y: translationY / totalScale,
+    });
+  }, [selectedSlotId, currentProject, getCanvasScale]);
+
+  const handleSlotPanEnd = useCallback((translationX: number, translationY: number) => {
+    if (!selectedSlotId || !currentProject) return;
+    const slot = currentProject.slots.find(s => s.id === selectedSlotId);
+    if (!slot?.media) {
+      setPanDelta(null);
+      return;
+    }
+
+    const totalScale = getCanvasScale() * (slot.transform.scale || 1);
+    const dx = translationX / totalScale;
+    const dy = translationY / totalScale;
+
+    const currentOffset = slot.mediaOffset ?? { x: 0, y: 0 };
+    const coverScale = Math.max(slot.width / slot.media.width, slot.height / slot.media.height);
+    const scaledW = slot.media.width * coverScale;
+    const scaledH = slot.media.height * coverScale;
+    const maxPanX = (scaledW - slot.width) / 2;
+    const maxPanY = (scaledH - slot.height) / 2;
+
+    const newOffset = {
+      x: Math.max(-maxPanX, Math.min(maxPanX, currentOffset.x + dx)),
+      y: Math.max(-maxPanY, Math.min(maxPanY, currentOffset.y + dy)),
+    };
+
+    updateSlot(selectedSlotId, { mediaOffset: newOffset });
+    setPanDelta(null);
+  }, [selectedSlotId, currentProject, getCanvasScale, updateSlot]);
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -245,12 +293,16 @@ export default function EditorScreen() {
             onTap={handleCanvasTap}
             onDoubleTap={() => console.log('Double tap - fit to view')}
             onLongPress={(x, y) => console.log('Long press at', x, y)}
+            onSlotPan={handleSlotPan}
+            onSlotPanEnd={handleSlotPanEnd}
           >
             <CanvasRenderer
               project={currentProject}
               width={SCREEN_WIDTH - 32}
               height={CANVAS_HEIGHT}
               selectedSlotId={selectedSlotId}
+              panningSlotId={panDelta ? selectedSlotId : null}
+              panDelta={panDelta}
             />
           </GestureCanvas>
         ) : (

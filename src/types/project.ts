@@ -38,6 +38,7 @@ export interface SlotSpec {
   transform: Transform2D;
   media?: MediaRef;
   crop?: CropRect;
+  mediaOffset?: { x: number; y: number };
   effects?: ImageEffects;
   border?: BorderSpec;
   shadow?: ShadowSpec;

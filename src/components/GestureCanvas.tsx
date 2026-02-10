@@ -16,6 +16,8 @@ interface GestureCanvasProps {
   onTap?: (x: number, y: number) => void;
   onDoubleTap?: () => void;
   onLongPress?: (x: number, y: number) => void;
+  onSlotPan?: (translationX: number, translationY: number) => void;
+  onSlotPanEnd?: (translationX: number, translationY: number) => void;
 }
 
 export default function GestureCanvas({
@@ -26,6 +28,8 @@ export default function GestureCanvas({
   onTap,
   onDoubleTap,
   onLongPress,
+  onSlotPan,
+  onSlotPanEnd,
 }: GestureCanvasProps) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -109,6 +113,22 @@ export default function GestureCanvas({
       }
     });
 
+  // Single-finger slot pan gesture (image repositioning)
+  const slotPanGesture = Gesture.Pan()
+    .maxPointers(1)
+    .activeOffsetX([-10, 10])
+    .activeOffsetY([-10, 10])
+    .onUpdate(e => {
+      if (onSlotPan) {
+        runOnJS(onSlotPan)(e.translationX, e.translationY);
+      }
+    })
+    .onEnd(e => {
+      if (onSlotPanEnd) {
+        runOnJS(onSlotPanEnd)(e.translationX, e.translationY);
+      }
+    });
+
   // Long press gesture
   const longPressGesture = Gesture.LongPress()
     .minDuration(500)
@@ -118,12 +138,13 @@ export default function GestureCanvas({
       }
     });
 
-  // Compose gestures
+  // Compose gestures — slot pan and taps race: drag wins if moved, tap wins if lifted
   const tapGesture = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
+  const fingerGesture = Gesture.Race(slotPanGesture, tapGesture);
   const composedGesture = Gesture.Simultaneous(
     panGesture,
     Gesture.Simultaneous(pinchGesture, rotationGesture),
-    tapGesture,
+    fingerGesture,
     longPressGesture,
   );
 

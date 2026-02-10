@@ -20,6 +20,8 @@ interface CanvasRendererProps {
   height: number;
   scale?: number;
   selectedSlotId?: string | null;
+  panningSlotId?: string | null;
+  panDelta?: { x: number; y: number } | null;
 }
 
 export default function CanvasRenderer({
@@ -28,6 +30,8 @@ export default function CanvasRenderer({
   height,
   scale = 1,
   selectedSlotId = null,
+  panningSlotId = null,
+  panDelta = null,
 }: CanvasRendererProps) {
   const { canvas, slots, layers } = project;
 
@@ -63,6 +67,7 @@ export default function CanvasRenderer({
               slot={slot}
               canvas={canvas}
               isSelected={slot.id === selectedSlotId}
+              panDelta={slot.id === panningSlotId ? panDelta : null}
             />
           ))}
 
@@ -100,10 +105,12 @@ function CanvasBackground({ canvas }: { canvas: CollageProject['canvas'] }) {
 function SlotRenderer({
   slot,
   isSelected,
+  panDelta,
 }: {
   slot: SlotSpec;
   canvas: CollageProject['canvas'];
   isSelected: boolean;
+  panDelta?: { x: number; y: number } | null;
 }) {
   const { shape, transform, media, border, shadow, width: slotWidth, height: slotHeight } = slot;
 
@@ -111,6 +118,33 @@ function SlotRenderer({
   const y = transform.y;
 
   const image = useImage(normalizeImageSource(media?.path));
+
+  // Compute manual cover-fit position with offset
+  const imagePos = React.useMemo(() => {
+    if (!image || !media) return null;
+    const imgW = media.width;
+    const imgH = media.height;
+    const coverScale = Math.max(slotWidth / imgW, slotHeight / imgH);
+    const scaledW = imgW * coverScale;
+    const scaledH = imgH * coverScale;
+    const baseX = (slotWidth - scaledW) / 2;
+    const baseY = (slotHeight - scaledH) / 2;
+    const offsetX = slot.mediaOffset?.x ?? 0;
+    const offsetY = slot.mediaOffset?.y ?? 0;
+    return { baseX, baseY, offsetX, offsetY, scaledW, scaledH };
+  }, [image, media, slotWidth, slotHeight, slot.mediaOffset]);
+
+  const clampedImagePos = React.useMemo(() => {
+    if (!imagePos) return null;
+    const { baseX, baseY, offsetX, offsetY, scaledW, scaledH } = imagePos;
+    const dx = panDelta?.x ?? 0;
+    const dy = panDelta?.y ?? 0;
+    const rawX = baseX + offsetX + dx;
+    const rawY = baseY + offsetY + dy;
+    const clampedX = Math.max(slotWidth - scaledW, Math.min(0, rawX));
+    const clampedY = Math.max(slotHeight - scaledH, Math.min(0, rawY));
+    return { x: clampedX, y: clampedY, width: scaledW, height: scaledH };
+  }, [imagePos, panDelta, slotWidth, slotHeight]);
 
   // Build clip path for the slot shape
   const clipPath = React.useMemo(() => {
@@ -152,14 +186,14 @@ function SlotRenderer({
         <Rect x={0} y={0} width={slotWidth} height={slotHeight} color="#F3F4F6" />
 
         {/* Media image */}
-        {image && (
+        {image && clampedImagePos && (
           <Image
             image={image}
-            x={0}
-            y={0}
-            width={slotWidth}
-            height={slotHeight}
-            fit="cover"
+            x={clampedImagePos.x}
+            y={clampedImagePos.y}
+            width={clampedImagePos.width}
+            height={clampedImagePos.height}
+            fit="fill"
           />
         )}
       </Group>
