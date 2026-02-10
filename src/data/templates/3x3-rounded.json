@@ -1,0 +1,67 @@
+{
+  "id": "tmpl-3x3-rounded",
+  "name": "3×3 Rounded",
+  "canvas": {
+    "widthPx": 3000,
+    "heightPx": 3000,
+    "background": { "type": "color", "color": "#ffffff" },
+    "spacingPx": 24,
+    "cornerRadiusPx": 28
+  },
+  "slots": [
+    {
+      "id": "s1",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.0, "y": 0.0, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s2",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.333, "y": 0.0, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s3",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.666, "y": 0.0, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s4",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.0, "y": 0.333, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s5",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.333, "y": 0.333, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s6",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.666, "y": 0.333, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s7",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.0, "y": 0.666, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s8",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.333, "y": 0.666, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s9",
+      "shape": { "type": "rect", "rx": 28, "ry": 28 },
+      "transform": { "x": 0.666, "y": 0.666, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    }
+  ]
+}

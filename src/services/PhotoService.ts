@@ -1,0 +1,165 @@
+import {
+  launchImageLibrary,
+  ImagePickerResponse,
+  Asset,
+} from 'react-native-image-picker';
+import { PermissionsAndroid, Platform, Alert } from 'react-native';
+import RNFS from 'react-native-fs';
+import { MediaRef } from '../types/project';
+import { generateUUID } from '../utils/uuid';
+
+export class PhotoService {
+  private static instance: PhotoService;
+  private cache: Map<string, string> = new Map();
+
+  static getInstance(): PhotoService {
+    if (!PhotoService.instance) {
+      PhotoService.instance = new PhotoService();
+    }
+    return PhotoService.instance;
+  }
+
+  async requestPermissions(): Promise<boolean> {
+    if (Platform.OS === 'ios') {
+      // iOS permissions are handled by Info.plist
+      return true;
+    }
+
+    if (Platform.OS === 'android') {
+      try {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+          {
+            title: 'Photo Library Permission',
+            message:
+              'SwipeMosaic needs access to your photos to create collages',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          },
+        );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      } catch (err) {
+        console.warn(err);
+        return false;
+      }
+    }
+
+    return false;
+  }
+
+  async pickPhotos(maxPhotos: number = 10): Promise<MediaRef[]> {
+    const hasPermission = await this.requestPermissions();
+    if (!hasPermission) {
+      Alert.alert(
+        'Permission Required',
+        'Please grant photo library access in Settings',
+      );
+      return [];
+    }
+
+    return new Promise(resolve => {
+      launchImageLibrary(
+        {
+          mediaType: 'photo',
+          selectionLimit: maxPhotos,
+          quality: 0.8,
+        },
+        async (response: ImagePickerResponse) => {
+          if (response.didCancel) {
+            resolve([]);
+            return;
+          }
+
+          if (response.errorCode) {
+            Alert.alert(
+              'Error',
+              response.errorMessage || 'Failed to pick photos',
+            );
+            resolve([]);
+            return;
+          }
+
+          if (response.assets) {
+            const mediaRefs = await Promise.all(
+              response.assets.map(asset => this.processAsset(asset)),
+            );
+            resolve(mediaRefs.filter(Boolean) as MediaRef[]);
+          } else {
+            resolve([]);
+          }
+        },
+      );
+    });
+  }
+
+  private async processAsset(asset: Asset): Promise<MediaRef | null> {
+    if (!asset.uri || !asset.width || !asset.height) {
+      return null;
+    }
+
+    try {
+      // Copy to app's document directory
+      const fileName = `${generateUUID()}.jpg`;
+      const destPath = `${RNFS.DocumentDirectoryPath}/media/${fileName}`;
+
+      // Ensure directory exists
+      await RNFS.mkdir(`${RNFS.DocumentDirectoryPath}/media`);
+
+      // Copy file
+      await RNFS.copyFile(asset.uri, destPath);
+
+      // Calculate hash for deduplication
+      const hash = await this.calculateHash(destPath);
+
+      return {
+        path: destPath,
+        width: asset.width,
+        height: asset.height,
+        hash,
+      };
+    } catch (error) {
+      console.error('Error processing asset:', error);
+      return null;
+    }
+  }
+
+  private async calculateHash(filePath: string): Promise<string> {
+    try {
+      // Simple hash based on file stats
+      const stats = await RNFS.stat(filePath);
+      return `${stats.size}-${stats.mtime}`;
+    } catch (error) {
+      return generateUUID();
+    }
+  }
+
+  async downscaleImage(
+    sourcePath: string,
+    maxWidth: number,
+    maxHeight: number,
+  ): Promise<string> {
+    // Check cache
+    const cacheKey = `${sourcePath}-${maxWidth}x${maxHeight}`;
+    if (this.cache.has(cacheKey)) {
+      return this.cache.get(cacheKey)!;
+    }
+
+    // TODO: Implement actual image downscaling
+    // For now, return original path
+    this.cache.set(cacheKey, sourcePath);
+    return sourcePath;
+  }
+
+  clearCache(): void {
+    this.cache.clear();
+  }
+
+  async getRecentPhotos(limit: number = 20): Promise<MediaRef[]> {
+    // TODO: Implement using @react-native-community/cameraroll
+    // For now, return empty array
+    return [];
+  }
+}
+
+export default PhotoService.getInstance();

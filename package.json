@@ -7,13 +7,34 @@
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "start:reset": "react-native start --reset-cache",
+    "test": "jest",
+    "clean": "./scripts/clean.sh",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "cd ios && pod install && cd .."
   },
   "dependencies": {
+    "@react-native-community/cameraroll": "^4.1.2",
+    "@react-native-community/slider": "^5.0.1",
+    "@react-native/new-app-screen": "0.82.0",
+    "@react-navigation/native": "^7.1.18",
+    "@react-navigation/native-stack": "^7.3.28",
+    "@shopify/react-native-skia": "^2.3.4",
     "react": "19.1.1",
     "react-native": "0.82.0",
-    "@react-native/new-app-screen": "0.82.0",
-    "react-native-safe-area-context": "^5.5.2"
+    "react-native-fs": "^2.20.0",
+    "react-native-gesture-handler": "^2.28.0",
+    "react-native-iap": "^14.4.23",
+    "react-native-image-picker": "^8.2.1",
+    "react-native-mmkv": "^3.3.3",
+    "react-native-nitro-modules": "^0.29.6",
+    "react-native-reanimated": "^4.1.3",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "^4.17.1",
+    "react-native-vector-icons": "^10.3.0",
+    "react-native-worklets": "^0.6.1",
+    "react-native-worklets-core": "^1.6.2",
+    "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
@@ -37,5 +58,6 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "packageManager": "yarn@4.1.1+sha512.ec40d0639bb307441b945d9467139cbb88d14394baac760b52eca038b330d16542d66fef61574271534ace5a200518dabf3b53a85f1f9e4bfa37141b538a9590"
 }

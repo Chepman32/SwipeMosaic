@@ -35,6 +35,10 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SwipeMosaic needs access to your photos to create beautiful collages</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SwipeMosaic needs permission to save your collages to Photos</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

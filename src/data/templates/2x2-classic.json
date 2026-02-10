@@ -1,0 +1,37 @@
+{
+  "id": "tmpl-2x2-classic",
+  "name": "2×2 Classic",
+  "canvas": {
+    "widthPx": 3000,
+    "heightPx": 3000,
+    "background": { "type": "color", "color": "#ffffff" },
+    "spacingPx": 32,
+    "cornerRadiusPx": 0
+  },
+  "slots": [
+    {
+      "id": "s1",
+      "shape": { "type": "rect", "rx": 0, "ry": 0 },
+      "transform": { "x": 0.0, "y": 0.0, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s2",
+      "shape": { "type": "rect", "rx": 0, "ry": 0 },
+      "transform": { "x": 0.5, "y": 0.0, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s3",
+      "shape": { "type": "rect", "rx": 0, "ry": 0 },
+      "transform": { "x": 0.0, "y": 0.5, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    },
+    {
+      "id": "s4",
+      "shape": { "type": "rect", "rx": 0, "ry": 0 },
+      "transform": { "x": 0.5, "y": 0.5, "scale": 1, "rotationDeg": 0 },
+      "clipContent": true
+    }
+  ]
+}

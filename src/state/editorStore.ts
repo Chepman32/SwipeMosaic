@@ -1,0 +1,144 @@
+import { create } from 'zustand';
+import { CollageProject, SlotSpec, LayerSpec, HistoryEntry } from '../types/project';
+
+interface EditorState {
+  currentProject: CollageProject | null;
+  selectedSlotId: string | null;
+  selectedLayerId: string | null;
+  historyIndex: number;
+  
+  setProject: (project: CollageProject) => void;
+  selectSlot: (id: string | null) => void;
+  selectLayer: (id: string | null) => void;
+  updateSlot: (id: string, updates: Partial<SlotSpec>) => void;
+  updateLayer: (id: string, updates: Partial<LayerSpec>) => void;
+  addLayer: (layer: LayerSpec) => void;
+  removeLayer: (id: string) => void;
+  undo: () => void;
+  redo: () => void;
+  pushHistory: (action: string, payload: any) => void;
+}
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  currentProject: null,
+  selectedSlotId: null,
+  selectedLayerId: null,
+  historyIndex: -1,
+
+  setProject: (project) => set({ currentProject: project, historyIndex: project.history.length - 1 }),
+
+  selectSlot: (id) => set({ selectedSlotId: id, selectedLayerId: null }),
+
+  selectLayer: (id) => set({ selectedLayerId: id, selectedSlotId: null }),
+
+  updateSlot: (id, updates) => {
+    const { currentProject } = get();
+    if (!currentProject) return;
+
+    const slots = currentProject.slots.map(slot =>
+      slot.id === id ? { ...slot, ...updates } : slot
+    );
+
+    set({
+      currentProject: {
+        ...currentProject,
+        slots,
+        updatedAt: Date.now(),
+      },
+    });
+  },
+
+  updateLayer: (id, updates) => {
+    const { currentProject } = get();
+    if (!currentProject) return;
+
+    const layers = currentProject.layers.map(layer =>
+      layer.id === id ? { ...layer, ...updates } : layer
+    );
+
+    set({
+      currentProject: {
+        ...currentProject,
+        layers,
+        updatedAt: Date.now(),
+      },
+    });
+  },
+
+  addLayer: (layer) => {
+    const { currentProject } = get();
+    if (!currentProject) return;
+
+    set({
+      currentProject: {
+        ...currentProject,
+        layers: [...currentProject.layers, layer],
+        updatedAt: Date.now(),
+      },
+    });
+  },
+
+  removeLayer: (id) => {
+    const { currentProject } = get();
+    if (!currentProject) return;
+
+    set({
+      currentProject: {
+        ...currentProject,
+        layers: currentProject.layers.filter(l => l.id !== id),
+        updatedAt: Date.now(),
+      },
+    });
+  },
+
+  pushHistory: (action, payload) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+
+    const entry: HistoryEntry = {
+      id: Date.now().toString(),
+      action,
+      payload,
+      snapshot: { ...currentProject },
+    };
+
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      entry,
+    ];
+
+    set({
+      currentProject: {
+        ...currentProject,
+        history: newHistory,
+      },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  undo: () => {
+    const { historyIndex, currentProject } = get();
+    if (historyIndex <= 0 || !currentProject) return;
+
+    const prevEntry = currentProject.history[historyIndex - 1];
+    if (prevEntry.snapshot) {
+      set({
+        currentProject: { ...currentProject, ...prevEntry.snapshot },
+        historyIndex: historyIndex - 1,
+      });
+    }
+  },
+
+  redo: () => {
+    const { historyIndex, currentProject } = get();
+    if (!currentProject || historyIndex >= currentProject.history.length - 1) return;
+
+    const nextEntry = currentProject.history[historyIndex + 1];
+    if (nextEntry.snapshot) {
+      set({
+        currentProject: { ...currentProject, ...nextEntry.snapshot },
+        historyIndex: historyIndex + 1,
+      });
+    }
+  },
+}));

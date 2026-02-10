@@ -1,97 +1,189 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# SwipeMosaic 🎨
 
-# Getting Started
+**A 100% offline, gesture-driven collage creation app for iOS**
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Built with React Native, TypeScript, Skia, and Reanimated.
 
-## Step 1: Start Metro
+## ✨ Features
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- 📱 **100% Offline** - All processing happens on device, no cloud, no tracking
+- 🎨 **Beautiful Templates** - Pre-designed layouts for quick collage creation
+- ✋ **Gesture-Driven** - Intuitive swipe, pinch, and drag interactions
+- 🎭 **13 Filter Presets** - Professional photo effects (B&W, Sepia, Vintage, etc.)
+- 🌈 **4 Themes** - Light, Dark, Solar, and Mono
+- 🔒 **Privacy First** - Your photos never leave your device
+- 💎 **Pro Features** - One-time purchase, no subscriptions
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## 🚀 Quick Start
 
-```sh
-# Using npm
+```bash
+# Install dependencies
+npm install --legacy-peer-deps
+
+# Install iOS pods
+cd ios && pod install && cd ..
+
+# Start Metro bundler
 npm start
 
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+# Run on iOS (in another terminal)
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+See [QUICK_START.md](QUICK_START.md) for detailed instructions.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## 📱 Screens
 
-## Step 3: Modify your app
+1. **Splash** - Animated intro with glass-shatter effect
+2. **Onboarding** - 3-step walkthrough
+3. **Gallery** - Your collage projects
+4. **Templates** - Choose from 20+ layouts
+5. **Editor** - Create and edit collages
+6. **Export** - Save to Photos
+7. **Settings** - Customize your experience
+8. **Paywall** - Unlock Pro features
 
-Now that you have successfully run the app, let's make changes!
+## 🛠️ Tech Stack
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+- **React Native 0.82** - Mobile framework
+- **TypeScript** - Type safety
+- **React Native Skia** - High-performance canvas rendering
+- **Reanimated 3** - Smooth 60fps animations
+- **Gesture Handler** - Multi-touch interactions
+- **Zustand** - State management
+- **MMKV** - Fast local storage
+- **React Navigation** - Navigation
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## 📂 Project Structure
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+```
+src/
+├── app/              # Navigation & app setup
+├── screens/          # Screen components (8 screens)
+├── components/       # Reusable UI components
+├── canvas/           # Skia rendering engine
+├── state/            # Zustand stores
+├── services/         # Business logic (Photo, Project, Export)
+├── types/            # TypeScript definitions
+├── theme/            # Design tokens & themes
+├── i18n/             # Translations (EN, RU, +8 more)
+├── utils/            # Helper functions
+└── data/             # Templates & assets
+```
 
-## Congratulations! :tada:
+## 📊 Current Status
 
-You've successfully run and modified your React Native App. :partying_face:
+**Completion: ~60%**
 
-### Now what?
+✅ **Complete:**
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+- All 8 screens with navigation
+- Canvas rendering foundation
+- Gesture handling system
+- Photo management service
+- Project persistence
+- Effects panel with 13 presets
+- Theme system (4 themes)
+- State management
 
-# Troubleshooting
+🚧 **In Progress:**
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+- Skia rendering integration
+- Template loading
+- Export to Photos
+- Text layers
+- Sticker system
+- IAP integration
 
-# Learn More
+See [STATUS.md](STATUS.md) for detailed progress.
 
-To learn more about React Native, take a look at the following resources:
+## 📚 Documentation
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- [QUICK_START.md](QUICK_START.md) - Get running in 3 steps
+- [SETUP.md](SETUP.md) - Detailed setup guide
+- [IMPLEMENTATION.md](IMPLEMENTATION.md) - Architecture & implementation
+- [PROGRESS_UPDATE.md](PROGRESS_UPDATE.md) - Current progress & roadmap
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Common issues & solutions
+- [STATUS.md](STATUS.md) - Detailed status report
+
+## 🎯 Roadmap
+
+### Phase 1 ✅ (Complete)
+
+- Project setup & infrastructure
+- All screens UI
+- Navigation & state management
+
+### Phase 2 ✅ (Complete)
+
+- Canvas rendering foundation
+- Gesture system
+- Services (Photo, Project, Export)
+- UI components
+
+### Phase 3 🚧 (In Progress)
+
+- Skia rendering integration
+- Template system
+- Export functionality
+
+### Phase 4 📅 (Planned)
+
+- Text & sticker layers
+- IAP integration
+- Performance optimization
+- Polish & testing
+
+## 🔧 Development
+
+### Available Scripts
+
+```bash
+npm start              # Start Metro bundler
+npm run start:reset    # Start with cache reset
+npm run ios            # Run on iOS
+npm run typecheck      # Check TypeScript
+npm run lint           # Run ESLint
+npm run clean          # Clean all caches
+```
+
+### Requirements
+
+- Node.js >= 20.19.4
+- npm >= 10.0.0
+- Xcode >= 15.0 (macOS)
+- CocoaPods >= 1.15.0
+
+## 🐛 Troubleshooting
+
+Having issues? Check [TROUBLESHOOTING.md](TROUBLESHOOTING.md) or:
+
+```bash
+# Clean everything and restart
+npm run clean
+npm install --legacy-peer-deps
+cd ios && pod install && cd ..
+npm run start:reset
+```
+
+## 🎨 Design Principles
+
+- **Gesture-First** - Most actions via swipes, pinches, drags
+- **Offline-Only** - No network, no tracking, no cloud
+- **Performance** - 60fps animations, optimized rendering
+- **Privacy** - All data stays on device
+- **Simplicity** - Clean UI, intuitive interactions
+
+## 📄 License
+
+Private project - All rights reserved
+
+## 🙏 Acknowledgments
+
+Built following the comprehensive SDD (Software Design Document) specifications for a production-ready iOS collage app.
+
+---
+
+**Status:** Active Development  
+**Version:** 0.0.1  
+**Last Updated:** October 18, 2025
