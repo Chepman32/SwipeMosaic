@@ -8,6 +8,12 @@ type StorageLike = {
   set: (key: string, value: string) => void;
 };
 
+type ProjectMeta = {
+  id: string;
+  name: string;
+  updatedAt: number;
+};
+
 function createStorage(): StorageLike {
   try {
     return new MMKV();
@@ -29,10 +35,11 @@ const PROJECTS_KEY = 'projects_index';
 export class ProjectService {
   private static instance: ProjectService;
   private projectsDir: string;
+  private directoriesReady: Promise<void>;
 
   private constructor() {
     this.projectsDir = `${RNFS.DocumentDirectoryPath}/projects`;
-    this.ensureDirectories();
+    this.directoriesReady = this.ensureDirectories();
   }
 
   static getInstance(): ProjectService {
@@ -52,9 +59,43 @@ export class ProjectService {
     }
   }
 
+  private async waitForDirectories(): Promise<void> {
+    await this.directoriesReady;
+  }
+
+  private getProjectPath(projectId: string): string {
+    return `${this.projectsDir}/${projectId}.json`;
+  }
+
+  private toProjectMeta(project: CollageProject): ProjectMeta {
+    return {
+      id: project.id,
+      name: project.name,
+      updatedAt: project.updatedAt,
+    };
+  }
+
+  private setProjectIndex(index: ProjectMeta[]): void {
+    try {
+      storage.set(PROJECTS_KEY, JSON.stringify(index));
+    } catch (error) {
+      console.error('Error writing project index:', error);
+    }
+  }
+
+  private async getProjectIdsFromDisk(): Promise<string[]> {
+    await this.waitForDirectories();
+
+    const entries = await RNFS.readDir(this.projectsDir);
+    return entries
+      .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+      .map(entry => entry.name.replace(/\.json$/, ''));
+  }
+
   async saveProject(project: CollageProject): Promise<boolean> {
     try {
-      const projectPath = `${this.projectsDir}/${project.id}.json`;
+      await this.waitForDirectories();
+      const projectPath = this.getProjectPath(project.id);
       const projectData = JSON.stringify(project, null, 2);
 
       await RNFS.writeFile(projectPath, projectData, 'utf8');
@@ -71,7 +112,8 @@ export class ProjectService {
 
   async loadProject(projectId: string): Promise<CollageProject | null> {
     try {
-      const projectPath = `${this.projectsDir}/${projectId}.json`;
+      await this.waitForDirectories();
+      const projectPath = this.getProjectPath(projectId);
       const exists = await RNFS.exists(projectPath);
 
       if (!exists) {
@@ -90,13 +132,21 @@ export class ProjectService {
 
   async deleteProject(projectId: string): Promise<boolean> {
     try {
-      const projectPath = `${this.projectsDir}/${projectId}.json`;
-      await RNFS.unlink(projectPath);
+      await this.waitForDirectories();
+      const projectPath = this.getProjectPath(projectId);
+      if (await RNFS.exists(projectPath)) {
+        await RNFS.unlink(projectPath);
+      }
+
+      const thumbnailPath = `${RNFS.DocumentDirectoryPath}/thumbnails/${projectId}.jpg`;
+      if (await RNFS.exists(thumbnailPath)) {
+        await RNFS.unlink(thumbnailPath);
+      }
 
       // Remove from index
       const index = this.getProjectIndex();
       const updatedIndex = index.filter(p => p.id !== projectId);
-      storage.set(PROJECTS_KEY, JSON.stringify(updatedIndex));
+      this.setProjectIndex(updatedIndex);
 
       return true;
     } catch (error) {
@@ -107,12 +157,13 @@ export class ProjectService {
 
   async deleteAllProjects(): Promise<boolean> {
     try {
-      const index = this.getProjectIndex();
+      await this.waitForDirectories();
+      const projectIds = await this.getProjectIdsFromDisk();
 
       await Promise.all(
-        index.map(async project => {
-          const projectPath = `${this.projectsDir}/${project.id}.json`;
-          const thumbnailPath = `${RNFS.DocumentDirectoryPath}/thumbnails/${project.id}.jpg`;
+        projectIds.map(async projectId => {
+          const projectPath = this.getProjectPath(projectId);
+          const thumbnailPath = `${RNFS.DocumentDirectoryPath}/thumbnails/${projectId}.jpg`;
 
           if (await RNFS.exists(projectPath)) {
             await RNFS.unlink(projectPath);
@@ -124,7 +175,7 @@ export class ProjectService {
         }),
       );
 
-      storage.set(PROJECTS_KEY, JSON.stringify([]));
+      this.setProjectIndex([]);
       return true;
     } catch (error) {
       console.error('Error deleting all projects:', error);
@@ -157,29 +208,47 @@ export class ProjectService {
 
   async listProjects(): Promise<CollageProject[]> {
     try {
+      await this.waitForDirectories();
       const index = this.getProjectIndex();
+      const idsFromIndex = index.map(meta => meta.id);
+      const idsFromDisk = await this.getProjectIdsFromDisk();
+      const projectIds = Array.from(new Set([...idsFromIndex, ...idsFromDisk]));
       const projects = await Promise.all(
-        index.map(meta => this.loadProject(meta.id)),
+        projectIds.map(projectId => this.loadProject(projectId)),
       );
 
-      return projects
-        .filter(Boolean)
-        .sort((a, b) => b!.updatedAt - a!.updatedAt) as CollageProject[];
+      const hydratedProjects = projects
+        .filter((project): project is CollageProject => Boolean(project))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+
+      this.setProjectIndex(hydratedProjects.map(project => this.toProjectMeta(project)));
+
+      return hydratedProjects;
     } catch (error) {
       console.error('Error listing projects:', error);
       return [];
     }
   }
 
-  private getProjectIndex(): Array<{
-    id: string;
-    name: string;
-    updatedAt: number;
-  }> {
+  private getProjectIndex(): ProjectMeta[] {
     try {
       const indexData = storage.getString(PROJECTS_KEY);
-      return indexData ? JSON.parse(indexData) : [];
-    } catch (error) {
+      if (!indexData) {
+        return [];
+      }
+
+      const parsed = JSON.parse(indexData);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed.filter(
+        (meta): meta is ProjectMeta =>
+          typeof meta?.id === 'string' &&
+          typeof meta?.name === 'string' &&
+          typeof meta?.updatedAt === 'number',
+      );
+    } catch {
       return [];
     }
   }
@@ -188,12 +257,7 @@ export class ProjectService {
     try {
       const index = this.getProjectIndex();
       const existingIndex = index.findIndex(p => p.id === project.id);
-
-      const meta = {
-        id: project.id,
-        name: project.name,
-        updatedAt: project.updatedAt,
-      };
+      const meta = this.toProjectMeta(project);
 
       if (existingIndex >= 0) {
         index[existingIndex] = meta;
@@ -201,7 +265,7 @@ export class ProjectService {
         index.push(meta);
       }
 
-      storage.set(PROJECTS_KEY, JSON.stringify(index));
+      this.setProjectIndex(index);
     } catch (error) {
       console.error('Error updating project index:', error);
     }
