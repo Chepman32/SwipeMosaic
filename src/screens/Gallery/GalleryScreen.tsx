@@ -165,6 +165,15 @@ function ProjectPreview({
   const scaledHeight = project.canvas.heightPx * canvasScale;
   const offsetX = (size - scaledWidth) / 2;
   const offsetY = (size - scaledHeight) / 2;
+  const paddingPx = Math.max(0, project.canvas.paddingPx ?? 0);
+  const contentScaleX = Math.max(
+    0.01,
+    (project.canvas.widthPx - paddingPx * 2) / project.canvas.widthPx,
+  );
+  const contentScaleY = Math.max(
+    0.01,
+    (project.canvas.heightPx - paddingPx * 2) / project.canvas.heightPx,
+  );
   const backgroundColor =
     project.canvas.background.type === 'color'
       ? project.canvas.background.color
@@ -193,11 +202,40 @@ function ProjectPreview({
         ]}
       />
 
+      {!!project.canvas.border?.widthPx && (
+        <View
+          style={[
+            styles.previewFrame,
+            {
+              left: offsetX + paddingPx * canvasScale,
+              top: offsetY + paddingPx * canvasScale,
+              width: scaledWidth - paddingPx * 2 * canvasScale,
+              height: scaledHeight - paddingPx * 2 * canvasScale,
+              borderWidth: Math.max(1, project.canvas.border.widthPx * canvasScale),
+              borderColor: project.canvas.border.color,
+              borderRadius: project.canvas.cornerRadiusPx * canvasScale,
+            },
+          ]}
+        />
+      )}
+
       {project.slots.map(slot => {
-        const slotX = offsetX + slot.transform.x * canvasScale;
-        const slotY = offsetY + slot.transform.y * canvasScale;
-        const slotWidth = slot.width * canvasScale;
-        const slotHeight = slot.height * canvasScale;
+        const slotScale = slot.transform.scale || 1;
+        const slotWidth = slot.width * canvasScale * contentScaleX;
+        const slotHeight = slot.height * canvasScale * contentScaleY;
+        const baseX =
+          offsetX + (paddingPx + slot.transform.x * contentScaleX) * canvasScale;
+        const baseY =
+          offsetY + (paddingPx + slot.transform.y * contentScaleY) * canvasScale;
+        const rotationRad = (slot.transform.rotationDeg * Math.PI) / 180;
+        const cos = Math.cos(rotationRad) * slotScale;
+        const sin = Math.sin(rotationRad) * slotScale;
+        const cx = slotWidth / 2;
+        const cy = slotHeight / 2;
+        const deltaX = cos * cx - sin * cy - cx;
+        const deltaY = sin * cx + cos * cy - cy;
+        const slotX = baseX + deltaX;
+        const slotY = baseY + deltaY;
         const rotation = `${slot.transform.rotationDeg}deg`;
         const mediaUri = normalizeImageSource(slot.media?.path);
 
@@ -211,8 +249,14 @@ function ProjectPreview({
                 top: slotY,
                 width: slotWidth,
                 height: slotHeight,
-                borderRadius: slot.shape.type === 'circle' ? slotWidth / 2 : 4,
-                transform: [{ rotate: rotation }],
+                borderRadius:
+                  slot.shape.type === 'circle'
+                    ? slotWidth / 2
+                    : (slot.shape.type === 'rect' ? slot.shape.rx : 0) *
+                      Math.min(canvasScale * contentScaleX, canvasScale * contentScaleY),
+                borderWidth: slot.border ? Math.max(1, slot.border.widthPx * canvasScale) : 0,
+                borderColor: slot.border?.color ?? 'transparent',
+                transform: [{ scale: slotScale }, { rotate: rotation }],
                 backgroundColor: theme.colors.border,
               },
             ]}
@@ -224,8 +268,14 @@ function ProjectPreview({
                   styles.previewImage,
                   {
                     transform: [
-                      { translateX: (slot.mediaOffset?.x ?? 0) * canvasScale },
-                      { translateY: (slot.mediaOffset?.y ?? 0) * canvasScale },
+                      {
+                        translateX:
+                          (slot.mediaOffset?.x ?? 0) * canvasScale * contentScaleX,
+                      },
+                      {
+                        translateY:
+                          (slot.mediaOffset?.y ?? 0) * canvasScale * contentScaleY,
+                      },
                     ],
                   },
                 ]}

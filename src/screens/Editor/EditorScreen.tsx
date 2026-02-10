@@ -564,25 +564,33 @@ export default function EditorScreen() {
 
       <View style={styles.canvas}>
         {currentProject ? (
-          <GestureCanvas
-            onTap={handleCanvasTap}
-            onDoubleTap={() => console.log('Double tap - fit to view')}
-            onSlotDragStart={handleSlotDragStart}
-            onSlotDragMove={handleSlotDragMove}
-            onSlotDragEnd={handleSlotDragEnd}
-            onSlotPanStart={handleSlotPanStart}
-            onSlotPan={handleSlotPan}
-            onSlotPanEnd={handleSlotPanEnd}
-          >
-            <CanvasRenderer
-              project={currentProject}
-              width={SCREEN_WIDTH}
-              height={CANVAS_HEIGHT}
-              selectedSlotId={selectedSlotId}
-              panningSlotId={panDelta ? activePanSlotId.current : null}
-              panDelta={panDelta}
-            />
-          </GestureCanvas>
+          <>
+            <GestureCanvas
+              onTap={handleCanvasTap}
+              onDoubleTap={() => console.log('Double tap - fit to view')}
+              onSlotDragStart={handleSlotDragStart}
+              onSlotDragMove={handleSlotDragMove}
+              onSlotDragEnd={handleSlotDragEnd}
+              onSlotPanStart={handleSlotPanStart}
+              onSlotPan={handleSlotPan}
+              onSlotPanEnd={handleSlotPanEnd}
+            >
+              <CanvasRenderer
+                project={currentProject}
+                width={SCREEN_WIDTH}
+                height={CANVAS_HEIGHT}
+                selectedSlotId={selectedSlotId}
+                panningSlotId={panDelta ? activePanSlotId.current : null}
+                panDelta={panDelta}
+              />
+            </GestureCanvas>
+            {!selectedSlot && isProjectSetupVisible && (
+              <Pressable
+                style={styles.projectSetupDismissOverlay}
+                onPress={() => setIsProjectSetupVisible(false)}
+              />
+            )}
+          </>
         ) : (
           <View
             style={[
@@ -1011,6 +1019,9 @@ const styles = StyleSheet.create({
   canvas: {
     flex: 1,
     paddingVertical: 16,
+  },
+  projectSetupDismissOverlay: {
+    ...StyleSheet.absoluteFillObject,
   },
   canvasPlaceholder: {
     flex: 1,
