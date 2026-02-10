@@ -7,6 +7,9 @@ import {
   SafeAreaView,
   Dimensions,
   Alert,
+  Modal,
+  Pressable,
+  ScrollView,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -33,13 +36,31 @@ export default function EditorScreen() {
     setProject,
     selectSlot,
     updateSlot,
+    updateCanvasBackground,
     undo,
     redo,
   } = useEditorStore();
   const [loading, setLoading] = useState(true);
   const [swapSourceSlotId, setSwapSourceSlotId] = useState<string | null>(null);
   const [panDelta, setPanDelta] = useState<{ x: number; y: number } | null>(null);
+  const [isBackgroundPickerVisible, setIsBackgroundPickerVisible] = useState(false);
   const hasRequestedInitialPhotos = useRef(false);
+  const isSlotPanActive = useRef(false);
+  const activePanSlotId = useRef<string | null>(null);
+  const BACKGROUND_COLORS = [
+    '#FFFFFF',
+    '#F3F4F6',
+    '#E2E8F0',
+    '#FEE2E2',
+    '#FFE4E6',
+    '#FEF3C7',
+    '#ECFCCB',
+    '#DCFCE7',
+    '#DBEAFE',
+    '#E0E7FF',
+    '#F3E8FF',
+    '#111827',
+  ];
 
   const isNewProject = !route.params?.projectId;
 
@@ -209,6 +230,15 @@ export default function EditorScreen() {
     setSwapSourceSlotId(null);
   };
 
+  const handleBackgroundPress = () => {
+    setIsBackgroundPickerVisible(true);
+  };
+
+  const handleSelectBackgroundColor = (color: string) => {
+    updateCanvasBackground(color);
+    setIsBackgroundPickerVisible(false);
+  };
+
   const getCanvasScale = useCallback(() => {
     if (!currentProject) return 1;
     const scaleX = (SCREEN_WIDTH - 32) / currentProject.canvas.widthPx;
@@ -216,9 +246,34 @@ export default function EditorScreen() {
     return Math.min(scaleX, scaleY);
   }, [currentProject]);
 
+  const handleSlotPanStart = useCallback((x: number, y: number) => {
+    if (!currentProject) {
+      isSlotPanActive.current = false;
+      activePanSlotId.current = null;
+      setPanDelta(null);
+      return;
+    }
+
+    const touchedSlot = findSlotAtPoint(currentProject, x, y);
+    if (!touchedSlot || !touchedSlot.media) {
+      isSlotPanActive.current = false;
+      activePanSlotId.current = null;
+      setPanDelta(null);
+      return;
+    }
+
+    isSlotPanActive.current = true;
+    activePanSlotId.current = touchedSlot.id;
+    if (selectedSlotId !== touchedSlot.id) {
+      selectSlot(touchedSlot.id);
+    }
+  }, [currentProject, selectedSlotId, selectSlot]);
+
   const handleSlotPan = useCallback((translationX: number, translationY: number) => {
-    if (!selectedSlotId || !currentProject) return;
-    const slot = currentProject.slots.find(s => s.id === selectedSlotId);
+    if (!isSlotPanActive.current) return;
+    const targetSlotId = activePanSlotId.current;
+    if (!targetSlotId || !currentProject) return;
+    const slot = currentProject.slots.find(s => s.id === targetSlotId);
     if (!slot?.media) return;
 
     const totalScale = getCanvasScale() * (slot.transform.scale || 1);
@@ -226,11 +281,18 @@ export default function EditorScreen() {
       x: translationX / totalScale,
       y: translationY / totalScale,
     });
-  }, [selectedSlotId, currentProject, getCanvasScale]);
+  }, [currentProject, getCanvasScale]);
 
   const handleSlotPanEnd = useCallback((translationX: number, translationY: number) => {
-    if (!selectedSlotId || !currentProject) return;
-    const slot = currentProject.slots.find(s => s.id === selectedSlotId);
+    if (!isSlotPanActive.current) return;
+    isSlotPanActive.current = false;
+    const targetSlotId = activePanSlotId.current;
+    activePanSlotId.current = null;
+    if (!targetSlotId || !currentProject) {
+      setPanDelta(null);
+      return;
+    }
+    const slot = currentProject.slots.find(s => s.id === targetSlotId);
     if (!slot?.media) {
       setPanDelta(null);
       return;
@@ -252,9 +314,9 @@ export default function EditorScreen() {
       y: Math.max(-maxPanY, Math.min(maxPanY, currentOffset.y + dy)),
     };
 
-    updateSlot(selectedSlotId, { mediaOffset: newOffset });
+    updateSlot(targetSlotId, { mediaOffset: newOffset });
     setPanDelta(null);
-  }, [selectedSlotId, currentProject, getCanvasScale, updateSlot]);
+  }, [currentProject, getCanvasScale, updateSlot]);
 
   if (loading) {
     return (
@@ -293,6 +355,7 @@ export default function EditorScreen() {
             onTap={handleCanvasTap}
             onDoubleTap={() => console.log('Double tap - fit to view')}
             onLongPress={(x, y) => console.log('Long press at', x, y)}
+            onSlotPanStart={handleSlotPanStart}
             onSlotPan={handleSlotPan}
             onSlotPanEnd={handleSlotPanEnd}
           >
@@ -313,9 +376,7 @@ export default function EditorScreen() {
       </View>
 
       <View style={styles.bottomPanel}>
-        <Text style={styles.panelTitle}>
-          {isSwapMode ? 'Tap another tile to swap' : 'Tools'}
-        </Text>
+        {isSwapMode && <Text style={styles.panelTitle}>Tap another tile to swap</Text>}
         <View style={styles.toolsRow}>
           {selectedSlot ? (
             <>
@@ -349,9 +410,9 @@ export default function EditorScreen() {
                 <Text style={styles.toolIcon}>🎨</Text>
                 <Text style={styles.toolLabel}>Effects</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.toolButton}>
-                <Text style={styles.toolIcon}>📝</Text>
-                <Text style={styles.toolLabel}>Text</Text>
+              <TouchableOpacity style={styles.toolButton} onPress={handleBackgroundPress}>
+                <Text style={styles.toolIcon}>🧱</Text>
+                <Text style={styles.toolLabel}>Background</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleSave}>
                 <Text style={styles.toolIcon}>💾</Text>
@@ -361,6 +422,45 @@ export default function EditorScreen() {
           )}
         </View>
       </View>
+
+      <Modal
+        visible={isBackgroundPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsBackgroundPickerVisible(false)}
+      >
+        <Pressable
+          style={styles.backgroundModalOverlay}
+          onPress={() => setIsBackgroundPickerVisible(false)}
+        >
+          <Pressable style={styles.backgroundCarouselContainer} onPress={() => {}}>
+            <Text style={styles.backgroundCarouselTitle}>Background color</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.backgroundCarousel}
+            >
+              {BACKGROUND_COLORS.map(color => {
+                const isSelected =
+                  currentProject?.canvas.background.type === 'color' &&
+                  currentProject.canvas.background.color.toLowerCase() === color.toLowerCase();
+
+                return (
+                  <TouchableOpacity
+                    key={color}
+                    style={[
+                      styles.backgroundColorSwatch,
+                      { backgroundColor: color },
+                      isSelected && styles.backgroundColorSwatchSelected,
+                    ]}
+                    onPress={() => handleSelectBackgroundColor(color)}
+                  />
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -522,5 +622,41 @@ const styles = StyleSheet.create({
   toolLabel: {
     fontSize: 12,
     color: '#6B7280',
+  },
+  backgroundModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    justifyContent: 'flex-end',
+  },
+  backgroundCarouselContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 28,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  backgroundCarouselTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 12,
+  },
+  backgroundCarousel: {
+    paddingRight: 8,
+  },
+  backgroundColorSwatch: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+  },
+  backgroundColorSwatchSelected: {
+    borderColor: '#3B82F6',
+    borderWidth: 3,
   },
 });

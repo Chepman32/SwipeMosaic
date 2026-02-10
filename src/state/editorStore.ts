@@ -14,6 +14,7 @@ interface EditorState {
   updateLayer: (id: string, updates: Partial<LayerSpec>) => void;
   addLayer: (layer: LayerSpec) => void;
   removeLayer: (id: string) => void;
+  updateCanvasBackground: (color: string) => void;
   undo: () => void;
   redo: () => void;
   pushHistory: (action: string, payload: any) => void;
@@ -156,6 +157,35 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const newHistory = [
       ...currentProject.history.slice(0, historyIndex + 1),
       buildHistoryEntry('removeLayer', { id }, createSnapshot(nextProject)),
+    ];
+
+    set({
+      currentProject: {
+        ...nextProject,
+        history: newHistory,
+      },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  updateCanvasBackground: (color) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+    if (currentProject.canvas.background.type === 'color' && currentProject.canvas.background.color === color) {
+      return;
+    }
+
+    const nextProject = {
+      ...currentProject,
+      canvas: {
+        ...currentProject.canvas,
+        background: { type: 'color' as const, color },
+      },
+      updatedAt: Date.now(),
+    };
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      buildHistoryEntry('updateCanvasBackground', { color }, createSnapshot(nextProject)),
     ];
 
     set({

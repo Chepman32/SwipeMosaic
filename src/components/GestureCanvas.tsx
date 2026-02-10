@@ -16,6 +16,7 @@ interface GestureCanvasProps {
   onTap?: (x: number, y: number) => void;
   onDoubleTap?: () => void;
   onLongPress?: (x: number, y: number) => void;
+  onSlotPanStart?: (x: number, y: number) => void;
   onSlotPan?: (translationX: number, translationY: number) => void;
   onSlotPanEnd?: (translationX: number, translationY: number) => void;
 }
@@ -28,6 +29,7 @@ export default function GestureCanvas({
   onTap,
   onDoubleTap,
   onLongPress,
+  onSlotPanStart,
   onSlotPan,
   onSlotPanEnd,
 }: GestureCanvasProps) {
@@ -118,6 +120,11 @@ export default function GestureCanvas({
     .maxPointers(1)
     .activeOffsetX([-10, 10])
     .activeOffsetY([-10, 10])
+    .onStart(e => {
+      if (onSlotPanStart) {
+        runOnJS(onSlotPanStart)(e.x, e.y);
+      }
+    })
     .onUpdate(e => {
       if (onSlotPan) {
         runOnJS(onSlotPan)(e.translationX, e.translationY);
