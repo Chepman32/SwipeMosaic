@@ -31,6 +31,16 @@ const TEMPLATES: Template[] = [
   { id: '2x3', name: '2×3 Grid', gridSize: '2×3' },
   { id: 'heart', name: 'Heart Shape', gridSize: 'Special' },
   { id: 'circle', name: 'Circles', gridSize: 'Special' },
+  { id: 'tilt-duo', name: 'Tilt Duo', gridSize: '2 Photos' },
+  { id: 'diagonal-split', name: 'Diagonal Split', gridSize: '3 Strips' },
+  { id: 'spotlight', name: 'Spotlight', gridSize: '1 + 3' },
+  { id: 'scattered-polaroids', name: 'Scattered Polaroids', gridSize: '5 Photos' },
+  { id: 'diamond-grid', name: 'Diamond Grid', gridSize: '4 Diamonds' },
+  { id: 'mosaic-stack', name: 'Mosaic Stack', gridSize: '6 Mixed' },
+  { id: 'peephole', name: 'Peephole', gridSize: '3 Circles' },
+  { id: 'film-strip', name: 'Film Strip', gridSize: '5 Frames' },
+  { id: 'feature-wall', name: 'Feature Wall', gridSize: '1 + 6' },
+  { id: 'cross', name: 'Cross', gridSize: '5 Photos' },
 ];
 
 export default function TemplatesScreen() {
@@ -103,6 +113,7 @@ type PreviewShape = {
   width: DimensionValue;
   height: DimensionValue;
   radius?: number;
+  rotationDeg?: number;
 };
 
 function gridPreview(rows: number, cols: number, radius: number = 8): PreviewShape[] {
@@ -155,6 +166,80 @@ function getTemplatePreviewShapes(templateId: string): PreviewShape[] {
         { key: 'c4', left: '8%', top: '64%', width: '28%', height: '28%', radius: 999 },
         { key: 'c5', left: '64%', top: '64%', width: '28%', height: '28%', radius: 999 },
       ];
+    case 'tilt-duo':
+      return [
+        { key: 't1', left: '10%', top: '12%', width: '52%', height: '68%', radius: 10, rotationDeg: -8 },
+        { key: 't2', left: '38%', top: '12%', width: '52%', height: '68%', radius: 10, rotationDeg: 6 },
+      ];
+    case 'diagonal-split':
+      return [
+        { key: 'd1', left: '-2%', top: '6%', width: '104%', height: '26%', radius: 6, rotationDeg: -3 },
+        { key: 'd2', left: '-1%', top: '36%', width: '104%', height: '26%', radius: 6, rotationDeg: -3 },
+        { key: 'd3', left: '0%', top: '66%', width: '104%', height: '26%', radius: 6, rotationDeg: -3 },
+      ];
+    case 'spotlight':
+      return [
+        { key: 's1', left: '6%', top: '6%', width: '58%', height: '88%', radius: 10 },
+        { key: 's2', left: '68%', top: '6%', width: '26%', height: '27%', radius: 8 },
+        { key: 's3', left: '68%', top: '37%', width: '26%', height: '27%', radius: 8 },
+        { key: 's4', left: '68%', top: '67%', width: '26%', height: '27%', radius: 8 },
+      ];
+    case 'scattered-polaroids':
+      return [
+        { key: 'p1', left: '5%', top: '8%', width: '36%', height: '42%', radius: 5, rotationDeg: -12 },
+        { key: 'p2', left: '55%', top: '5%', width: '33%', height: '39%', radius: 5, rotationDeg: 5 },
+        { key: 'p3', left: '8%', top: '52%', width: '39%', height: '33%', radius: 5, rotationDeg: 8 },
+        { key: 'p4', left: '56%', top: '48%', width: '30%', height: '36%', radius: 5, rotationDeg: -6 },
+        { key: 'p5', left: '30%', top: '26%', width: '34%', height: '40%', radius: 5, rotationDeg: -3 },
+      ];
+    case 'diamond-grid':
+      return [
+        { key: 'dm1', left: '34%', top: '2%', width: '32%', height: '32%', radius: 6, rotationDeg: 45 },
+        { key: 'dm2', left: '60%', top: '28%', width: '32%', height: '32%', radius: 6, rotationDeg: 45 },
+        { key: 'dm3', left: '34%', top: '54%', width: '32%', height: '32%', radius: 6, rotationDeg: 45 },
+        { key: 'dm4', left: '8%', top: '28%', width: '32%', height: '32%', radius: 6, rotationDeg: 45 },
+      ];
+    case 'mosaic-stack':
+      return [
+        { key: 'm1', left: '6%', top: '6%', width: '44%', height: '44%', radius: 8 },
+        { key: 'm2', left: '6%', top: '54%', width: '44%', height: '44%', radius: 8 },
+        { key: 'm3', left: '54%', top: '6%', width: '40%', height: '28%', radius: 8 },
+        { key: 'm4', left: '54%', top: '38%', width: '18%', height: '18%', radius: 8 },
+        { key: 'm5', left: '76%', top: '38%', width: '18%', height: '18%', radius: 8 },
+        { key: 'm6', left: '54%', top: '60%', width: '40%', height: '38%', radius: 8 },
+      ];
+    case 'peephole':
+      return [
+        { key: 'ph1', left: '5%', top: '6%', width: '55%', height: '55%', radius: 999 },
+        { key: 'ph2', left: '56%', top: '10%', width: '38%', height: '38%', radius: 999 },
+        { key: 'ph3', left: '33%', top: '62%', width: '34%', height: '34%', radius: 999 },
+      ];
+    case 'film-strip':
+      return [
+        { key: 'f1', left: '4%', top: '6%', width: '15%', height: '86%', radius: 5, rotationDeg: -2 },
+        { key: 'f2', left: '22%', top: '6%', width: '15%', height: '86%', radius: 5, rotationDeg: -2 },
+        { key: 'f3', left: '40%', top: '6%', width: '15%', height: '86%', radius: 5, rotationDeg: -2 },
+        { key: 'f4', left: '58%', top: '6%', width: '15%', height: '86%', radius: 5, rotationDeg: -2 },
+        { key: 'f5', left: '76%', top: '6%', width: '15%', height: '86%', radius: 5, rotationDeg: -2 },
+      ];
+    case 'feature-wall':
+      return [
+        { key: 'fw1', left: '6%', top: '6%', width: '88%', height: '44%', radius: 10 },
+        { key: 'fw2', left: '6%', top: '54%', width: '27%', height: '20%', radius: 7 },
+        { key: 'fw3', left: '37%', top: '54%', width: '27%', height: '20%', radius: 7 },
+        { key: 'fw4', left: '67%', top: '54%', width: '27%', height: '20%', radius: 7 },
+        { key: 'fw5', left: '6%', top: '78%', width: '27%', height: '20%', radius: 7 },
+        { key: 'fw6', left: '37%', top: '78%', width: '27%', height: '20%', radius: 7 },
+        { key: 'fw7', left: '67%', top: '78%', width: '27%', height: '20%', radius: 7 },
+      ];
+    case 'cross':
+      return [
+        { key: 'cr1', left: '32%', top: '32%', width: '36%', height: '36%', radius: 8 },
+        { key: 'cr2', left: '32%', top: '4%', width: '36%', height: '24%', radius: 8 },
+        { key: 'cr3', left: '72%', top: '32%', width: '24%', height: '36%', radius: 8 },
+        { key: 'cr4', left: '32%', top: '72%', width: '36%', height: '24%', radius: 8 },
+        { key: 'cr5', left: '4%', top: '32%', width: '24%', height: '36%', radius: 8 },
+      ];
     default:
       return gridPreview(2, 2, 10);
   }
@@ -183,6 +268,9 @@ function TemplatePreview({ templateId }: { templateId: string }) {
               height: shape.height,
               borderRadius: shape.radius ?? 8,
               backgroundColor: theme.colors.border,
+              ...(shape.rotationDeg
+                ? { transform: [{ rotate: `${shape.rotationDeg}deg` }] }
+                : undefined),
             },
           ]}
         />

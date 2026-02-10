@@ -277,6 +277,165 @@ export class ProjectService {
           { id: generateUUID(), width: smallR * 2, height: smallR * 2, shape: { type: 'circle' }, transform: { x: W - smallR * 2 - S, y: H - smallR * 2 - S, scale: 1, rotationDeg: 0 }, clipContent: true },
         ];
       }
+
+      // ── Creative templates ────────────────────────────────────
+
+      case 'tilt-duo': {
+        // Two overlapping Polaroids tossed on a table
+        const border = { color: '#FFFFFF', widthPx: 36 };
+        const shadow = { color: 'rgba(0,0,0,0.18)', blur: 40, dx: 8, dy: 12 };
+        const rr = 40;
+        return [
+          { id: generateUUID(), width: 1800, height: 2200, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 200, y: 400, scale: 1, rotationDeg: -8 }, clipContent: true, border, shadow },
+          { id: generateUUID(), width: 1800, height: 2200, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 1000, y: 400, scale: 1, rotationDeg: 6 }, clipContent: true, border, shadow },
+        ];
+      }
+
+      case 'diagonal-split': {
+        // Three cinematic horizontal bands tilted at -3°
+        // Wider than canvas to avoid corner exposure from rotation
+        const rr = 20;
+        return [
+          { id: generateUUID(), width: 3200, height: 920, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: -100, y: 60, scale: 1, rotationDeg: -3 }, clipContent: true },
+          { id: generateUUID(), width: 3200, height: 920, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: -50, y: 1040, scale: 1, rotationDeg: -3 }, clipContent: true },
+          { id: generateUUID(), width: 3200, height: 920, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 0, y: 2020, scale: 1, rotationDeg: -3 }, clipContent: true },
+        ];
+      }
+
+      case 'spotlight': {
+        // One large hero on the left, 3 smaller slots stacked on the right
+        const gap = 24;
+        const heroW = 2000;
+        const sideW = W - heroW - gap * 3;
+        const sideH = (H - gap * 4) / 3;
+        return [
+          { id: generateUUID(), width: heroW, height: H - gap * 2, shape: { type: 'rect', rx: 36, ry: 36 }, transform: { x: gap, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: sideW, height: sideH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: heroW + gap * 2, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: sideW, height: sideH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: heroW + gap * 2, y: gap * 2 + sideH, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: sideW, height: sideH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: heroW + gap * 2, y: gap * 3 + sideH * 2, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+
+      case 'scattered-polaroids': {
+        // Five randomly scattered Polaroid frames
+        const border = { color: '#FFFFFF', widthPx: 40 };
+        const shadow = { color: 'rgba(0,0,0,0.15)', blur: 30, dx: 6, dy: 10 };
+        const rr = 16;
+        return [
+          { id: generateUUID(), width: 1200, height: 1400, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 100, y: 150, scale: 1, rotationDeg: -12 }, clipContent: true, border, shadow },
+          { id: generateUUID(), width: 1100, height: 1300, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 1550, y: 80, scale: 1, rotationDeg: 5 }, clipContent: true, border, shadow },
+          { id: generateUUID(), width: 1300, height: 1100, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 200, y: 1500, scale: 1, rotationDeg: 8 }, clipContent: true, border, shadow },
+          { id: generateUUID(), width: 1000, height: 1200, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 1600, y: 1350, scale: 1, rotationDeg: -6 }, clipContent: true, border, shadow },
+          { id: generateUUID(), width: 1150, height: 1350, shape: { type: 'rect', rx: rr, ry: rr }, transform: { x: 850, y: 700, scale: 1, rotationDeg: -3 }, clipContent: true, border, shadow },
+        ];
+      }
+
+      case 'diamond-grid': {
+        // Four squares rotated 45° in a diamond pattern
+        // Rotation pivots at top-left; visual center offset = (0, side * 0.707)
+        const side = 1000;
+        const offset = side * Math.SQRT2 / 2; // ~707
+        const cx = W / 2;
+        const cy = H / 2;
+        const spread = offset + 30; // gap between diamonds
+        return [
+          { id: generateUUID(), width: side, height: side, shape: { type: 'rect', rx: 24, ry: 24 }, transform: { x: cx, y: cy - spread - offset, scale: 1, rotationDeg: 45 }, clipContent: true },
+          { id: generateUUID(), width: side, height: side, shape: { type: 'rect', rx: 24, ry: 24 }, transform: { x: cx + spread, y: cy - offset, scale: 1, rotationDeg: 45 }, clipContent: true },
+          { id: generateUUID(), width: side, height: side, shape: { type: 'rect', rx: 24, ry: 24 }, transform: { x: cx, y: cy + spread - offset, scale: 1, rotationDeg: 45 }, clipContent: true },
+          { id: generateUUID(), width: side, height: side, shape: { type: 'rect', rx: 24, ry: 24 }, transform: { x: cx - spread, y: cy - offset, scale: 1, rotationDeg: 45 }, clipContent: true },
+        ];
+      }
+
+      case 'mosaic-stack': {
+        // Asymmetric masonry: 2 tall on left, 1 wide + 2 small + 1 wide on right
+        const gap = 24;
+        const colW = (W - gap * 3) / 2; // 1464
+        const leftH = (H - gap * 3) / 2; // 1464
+        const rightTopH = 900;
+        const smallSize = (colW - gap) / 2; // 720
+        const rightBotH = H - gap * 4 - rightTopH - smallSize; // 1332
+        return [
+          { id: generateUUID(), width: colW, height: leftH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: colW, height: leftH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap, y: gap * 2 + leftH, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: colW, height: rightTopH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap * 2 + colW, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallSize, height: smallSize, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap * 2 + colW, y: gap * 2 + rightTopH, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: smallSize, height: smallSize, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap * 3 + colW + smallSize, y: gap * 2 + rightTopH, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: colW, height: rightBotH, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap * 2 + colW, y: gap * 3 + rightTopH + smallSize, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+
+      case 'peephole': {
+        // Three asymmetric circles in triangular composition
+        return [
+          { id: generateUUID(), width: 1800, height: 1800, shape: { type: 'circle' }, transform: { x: 80, y: 100, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: 1300, height: 1300, shape: { type: 'circle' }, transform: { x: 1620, y: 200, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: 1100, height: 1100, shape: { type: 'circle' }, transform: { x: 950, y: 1800, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+
+      case 'film-strip': {
+        // Five tall narrow vertical frames with slight tilt
+        const frameW = 540;
+        const frameH = 2800;
+        const totalW = frameW * 5;
+        const gutter = (W - totalW) / 6; // ~50
+        const rr = 20;
+        return Array.from({ length: 5 }, (_, i) => ({
+          id: generateUUID(),
+          width: frameW,
+          height: frameH,
+          shape: { type: 'rect' as const, rx: rr, ry: rr },
+          transform: { x: gutter + i * (frameW + gutter), y: 100, scale: 1, rotationDeg: -2 },
+          clipContent: true,
+        }));
+      }
+
+      case 'feature-wall': {
+        // Hero banner top + 6 thumbnails in 3×2 grid below
+        const gap = 24;
+        const heroH = 1450;
+        const thumbW = (W - gap * 4) / 3; // 976
+        const thumbH = (H - heroH - gap * 4) / 2; // 727
+        const slots: SlotSpec[] = [
+          { id: generateUUID(), width: W - gap * 2, height: heroH, shape: { type: 'rect', rx: 36, ry: 36 }, transform: { x: gap, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 3; col++) {
+            slots.push({
+              id: generateUUID(),
+              width: thumbW,
+              height: thumbH,
+              shape: { type: 'rect', rx: R, ry: R },
+              transform: {
+                x: gap + col * (thumbW + gap),
+                y: heroH + gap * 2 + row * (thumbH + gap),
+                scale: 1,
+                rotationDeg: 0,
+              },
+              clipContent: true,
+            });
+          }
+        }
+        return slots;
+      }
+
+      case 'cross': {
+        // Plus/cross shape: center + 4 arms
+        const gap = 24;
+        const center = 1200;
+        const armStart = (W - center) / 2; // 900
+        const armEnd = armStart + center; // 2100
+        const armThick = center;
+        const armLen = armStart - gap * 2; // 852
+        return [
+          { id: generateUUID(), width: center, height: center, shape: { type: 'rect', rx: R, ry: R }, transform: { x: armStart, y: armStart, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: armThick, height: armLen, shape: { type: 'rect', rx: R, ry: R }, transform: { x: armStart, y: gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: armLen, height: armThick, shape: { type: 'rect', rx: R, ry: R }, transform: { x: armEnd + gap, y: armStart, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: armThick, height: armLen, shape: { type: 'rect', rx: R, ry: R }, transform: { x: armStart, y: armEnd + gap, scale: 1, rotationDeg: 0 }, clipContent: true },
+          { id: generateUUID(), width: armLen, height: armThick, shape: { type: 'rect', rx: R, ry: R }, transform: { x: gap, y: armStart, scale: 1, rotationDeg: 0 }, clipContent: true },
+        ];
+      }
+
       default:
         return this.buildGridSlots(2, 2, W, H, S, R);
     }
