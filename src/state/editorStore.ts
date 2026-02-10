@@ -15,6 +15,7 @@ interface EditorState {
   addLayer: (layer: LayerSpec) => void;
   removeLayer: (id: string) => void;
   updateCanvasBackground: (color: string) => void;
+  updateCanvasRatio: (widthPx: number, heightPx: number) => void;
   undo: () => void;
   redo: () => void;
   pushHistory: (action: string, payload: any) => void;
@@ -193,6 +194,43 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...nextProject,
         history: newHistory,
       },
+      historyIndex: newHistory.length - 1,
+    });
+  },
+
+  updateCanvasRatio: (widthPx, heightPx) => {
+    const { currentProject, historyIndex } = get();
+    if (!currentProject) return;
+    const { canvas, slots } = currentProject;
+    if (canvas.widthPx === widthPx && canvas.heightPx === heightPx) return;
+
+    const scaleX = widthPx / canvas.widthPx;
+    const scaleY = heightPx / canvas.heightPx;
+
+    const rescaledSlots = slots.map(slot => ({
+      ...slot,
+      width: slot.width * scaleX,
+      height: slot.height * scaleY,
+      transform: {
+        ...slot.transform,
+        x: slot.transform.x * scaleX,
+        y: slot.transform.y * scaleY,
+      },
+    }));
+
+    const nextProject = {
+      ...currentProject,
+      canvas: { ...canvas, widthPx, heightPx },
+      slots: rescaledSlots,
+      updatedAt: Date.now(),
+    };
+    const newHistory = [
+      ...currentProject.history.slice(0, historyIndex + 1),
+      buildHistoryEntry('updateCanvasRatio', { widthPx, heightPx }, createSnapshot(nextProject)),
+    ];
+
+    set({
+      currentProject: { ...nextProject, history: newHistory },
       historyIndex: newHistory.length - 1,
     });
   },

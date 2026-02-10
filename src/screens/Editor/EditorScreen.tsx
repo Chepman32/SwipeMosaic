@@ -40,6 +40,7 @@ export default function EditorScreen() {
     selectSlot,
     updateSlot,
     updateCanvasBackground,
+    updateCanvasRatio,
     undo,
     redo,
   } = useEditorStore();
@@ -47,6 +48,13 @@ export default function EditorScreen() {
   const [swapSourceSlotId, setSwapSourceSlotId] = useState<string | null>(null);
   const [panDelta, setPanDelta] = useState<{ x: number; y: number } | null>(null);
   const [isBackgroundPickerVisible, setIsBackgroundPickerVisible] = useState(false);
+  const [isRatioPickerVisible, setIsRatioPickerVisible] = useState(false);
+  const RATIO_OPTIONS = [
+    { label: '1:1', width: 3000, height: 3000 },
+    { label: '4:5', width: 2400, height: 3000 },
+    { label: '9:16', width: 1688, height: 3000 },
+    { label: '16:9', width: 3000, height: 1688 },
+  ];
   const hasRequestedInitialPhotos = useRef(false);
   const isSlotPanActive = useRef(false);
   const activePanSlotId = useRef<string | null>(null);
@@ -329,6 +337,15 @@ export default function EditorScreen() {
     setIsBackgroundPickerVisible(false);
   };
 
+  const handleRatioPress = () => {
+    setIsRatioPickerVisible(true);
+  };
+
+  const handleSelectRatio = (width: number, height: number) => {
+    updateCanvasRatio(width, height);
+    setIsRatioPickerVisible(false);
+  };
+
   const getCanvasScale = useCallback(() => {
     if (!currentProject) return 1;
     const scaleX = (SCREEN_WIDTH - 32) / currentProject.canvas.widthPx;
@@ -538,10 +555,10 @@ export default function EditorScreen() {
             </>
           ) : (
             <>
-              <TouchableOpacity style={styles.toolButton} onPress={handleAddPhotos}>
-                <Text style={styles.toolIcon}>📷</Text>
+              <TouchableOpacity style={styles.toolButton} onPress={handleRatioPress}>
+                <Text style={styles.toolIcon}>📐</Text>
                 <Text style={[styles.toolLabel, { color: theme.colors.textMuted }]}>
-                  Photos
+                  Ratio
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.toolButton} onPress={handleShuffle}>
@@ -608,6 +625,71 @@ export default function EditorScreen() {
                     ]}
                     onPress={() => handleSelectBackgroundColor(color)}
                   />
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={isRatioPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsRatioPickerVisible(false)}
+      >
+        <Pressable
+          style={[styles.backgroundModalOverlay, { backgroundColor: theme.colors.overlay }]}
+          onPress={() => setIsRatioPickerVisible(false)}
+        >
+          <Pressable
+            style={[
+              styles.backgroundCarouselContainer,
+              {
+                backgroundColor: theme.colors.bg,
+                borderTopColor: theme.colors.border,
+              },
+            ]}
+            onPress={() => {}}
+          >
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.ratioCarousel}
+            >
+              {RATIO_OPTIONS.map(option => {
+                const isActive =
+                  currentProject?.canvas.widthPx === option.width &&
+                  currentProject?.canvas.heightPx === option.height;
+
+                return (
+                  <TouchableOpacity
+                    key={option.label}
+                    style={[
+                      styles.ratioOption,
+                      { borderColor: theme.colors.border },
+                      isActive && [styles.ratioOptionActive, { borderColor: theme.colors.primary }],
+                    ]}
+                    onPress={() => handleSelectRatio(option.width, option.height)}
+                  >
+                    <View
+                      style={[
+                        styles.ratioPreview,
+                        {
+                          aspectRatio: option.width / option.height,
+                          backgroundColor: isActive ? theme.colors.primary : theme.colors.border,
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.ratioLabel,
+                        { color: isActive ? theme.colors.primary : theme.colors.textMuted },
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
                 );
               })}
             </ScrollView>
@@ -811,5 +893,34 @@ const styles = StyleSheet.create({
   backgroundColorSwatchSelected: {
     borderColor: '#3B82F6',
     borderWidth: 3,
+  },
+  ratioCarousel: {
+    paddingRight: 12,
+    alignItems: 'center',
+  },
+  ratioOption: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  ratioOptionActive: {
+    borderColor: '#3B82F6',
+    backgroundColor: '#EFF6FF',
+  },
+  ratioPreview: {
+    width: 40,
+    maxHeight: 56,
+    borderRadius: 4,
+    marginBottom: 6,
+  },
+  ratioLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#6B7280',
   },
 });
