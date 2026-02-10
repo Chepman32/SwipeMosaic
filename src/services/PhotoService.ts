@@ -3,6 +3,7 @@ import {
   ImagePickerResponse,
   Asset,
 } from 'react-native-image-picker';
+import ImageCropPicker from 'react-native-image-crop-picker';
 import { PermissionsAndroid, Platform, Alert } from 'react-native';
 import RNFS from 'react-native-fs';
 import { MediaRef } from '../types/project';
@@ -141,6 +142,56 @@ export class PhotoService {
       return this.processAsset(asset);
     } catch (error) {
       console.error('Error cropping photo:', error);
+      return null;
+    }
+  }
+
+  async cropExistingPhoto(
+    sourcePath: string,
+    sourceWidth: number,
+    sourceHeight: number,
+  ): Promise<MediaRef | null> {
+    if (Platform.OS !== 'ios') {
+      Alert.alert('Not Available', 'Native crop is currently available on iOS only.');
+      return null;
+    }
+
+    const fileUri = sourcePath.startsWith('file://')
+      ? sourcePath
+      : `file://${sourcePath}`;
+
+    try {
+      const result = await ImageCropPicker.openCropper({
+        mediaType: 'photo',
+        path: fileUri,
+        width: sourceWidth,
+        height: sourceHeight,
+        cropping: true,
+        freeStyleCropEnabled: true,
+        includeBase64: false,
+        compressImageQuality: 1,
+      });
+
+      const plainPath = result.path.startsWith('file://')
+        ? result.path.replace('file://', '')
+        : result.path;
+
+      const copiedPath = await this.copyToAppStorage(plainPath);
+      const finalPath = copiedPath ?? plainPath;
+      const hash = await this.calculateHash(finalPath);
+
+      return {
+        path: finalPath,
+        width: result.width,
+        height: result.height,
+        hash,
+      };
+    } catch (error: any) {
+      if (error?.code === 'E_PICKER_CANCELLED' || error?.message?.includes('cancelled')) {
+        return null;
+      }
+      console.error('Error in cropExistingPhoto:', error);
+      Alert.alert('Error', 'Failed to crop photo. Please try again.');
       return null;
     }
   }

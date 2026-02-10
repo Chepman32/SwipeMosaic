@@ -177,9 +177,26 @@ export default function EditorScreen() {
 
   const handleCrop = async () => {
     if (!selectedSlotId) return;
-    const croppedPhoto = await PhotoService.pickPhotoForCrop();
+
+    const slot = currentProject?.slots.find(s => s.id === selectedSlotId);
+
+    if (!slot?.media) {
+      const photos = await PhotoService.pickPhotos(1);
+      if (photos.length > 0) {
+        updateSlot(selectedSlotId, { media: photos[0] });
+      }
+      setSwapSourceSlotId(null);
+      return;
+    }
+
+    const croppedPhoto = await PhotoService.cropExistingPhoto(
+      slot.media.path,
+      slot.media.width,
+      slot.media.height,
+    );
+
     if (croppedPhoto) {
-      updateSlot(selectedSlotId, { media: croppedPhoto });
+      updateSlot(selectedSlotId, { media: croppedPhoto, crop: undefined });
     }
     setSwapSourceSlotId(null);
   };

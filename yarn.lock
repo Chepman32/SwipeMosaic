@@ -2889,6 +2889,7 @@ __metadata:
     react-native-fs: "npm:^2.20.0"
     react-native-gesture-handler: "npm:^2.28.0"
     react-native-iap: "npm:^14.4.23"
+    react-native-image-crop-picker: "npm:^0.51.1"
     react-native-image-picker: "npm:^8.2.1"
     react-native-mmkv: "npm:^3.3.3"
     react-native-nitro-modules: "npm:^0.29.6"
@@ -7675,6 +7676,16 @@ __metadata:
     react-native: "*"
     react-native-nitro-modules: ^0.29.6
   checksum: 10c0/cc096a5f7f8ab34b51f27c774cc47c233ac960fca7d1389643be2dd51c18c286a9aef6884de5788b45b75dc1a662df826b04c4ee8f873e03f514b00240eeba88
+  languageName: node
+  linkType: hard
+
+"react-native-image-crop-picker@npm:^0.51.1":
+  version: 0.51.1
+  resolution: "react-native-image-crop-picker@npm:0.51.1"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/3abe4051446b4391364562fafb93c1852633822276de4a2840ffe52bde0745d4a3bc534b5fb4208bb2f727542bd1b2dcefcafbf9f55c802b95f88de2fc4344fb
   languageName: node
   linkType: hard
 
