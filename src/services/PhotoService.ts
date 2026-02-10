@@ -93,6 +93,58 @@ export class PhotoService {
     });
   }
 
+  async pickPhotoForCrop(): Promise<MediaRef | null> {
+    const hasPermission = await this.requestPermissions();
+    if (!hasPermission) {
+      Alert.alert(
+        'Permission Required',
+        'Please grant photo library access in Settings',
+      );
+      return null;
+    }
+
+    if (Platform.OS !== 'ios') {
+      Alert.alert(
+        'Not Available',
+        'Native crop is currently available on iOS only.',
+      );
+      return null;
+    }
+
+    try {
+      const response = await launchImageLibrary({
+        mediaType: 'photo',
+        selectionLimit: 1,
+        quality: 1,
+        presentationStyle: 'fullScreen',
+        // The native iOS picker supports this key in legacy mode.
+        allowsEditing: true,
+      } as any);
+
+      if (response.didCancel) {
+        return null;
+      }
+
+      if (response.errorCode) {
+        Alert.alert(
+          'Error',
+          response.errorMessage || 'Failed to crop photo',
+        );
+        return null;
+      }
+
+      const asset = response.assets?.[0];
+      if (!asset) {
+        return null;
+      }
+
+      return this.processAsset(asset);
+    } catch (error) {
+      console.error('Error cropping photo:', error);
+      return null;
+    }
+  }
+
   private async processAsset(asset: Asset): Promise<MediaRef | null> {
     if (!asset.uri || !asset.width || !asset.height) {
       return null;

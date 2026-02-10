@@ -19,6 +19,7 @@ interface CanvasRendererProps {
   width: number;
   height: number;
   scale?: number;
+  selectedSlotId?: string | null;
 }
 
 export default function CanvasRenderer({
@@ -26,6 +27,7 @@ export default function CanvasRenderer({
   width,
   height,
   scale = 1,
+  selectedSlotId = null,
 }: CanvasRendererProps) {
   const { canvas, slots, layers } = project;
 
@@ -56,7 +58,12 @@ export default function CanvasRenderer({
 
           {/* Slots */}
           {slots.map(slot => (
-            <SlotRenderer key={slot.id} slot={slot} canvas={canvas} />
+            <SlotRenderer
+              key={slot.id}
+              slot={slot}
+              canvas={canvas}
+              isSelected={slot.id === selectedSlotId}
+            />
           ))}
 
           {/* Layers */}
@@ -92,9 +99,11 @@ function CanvasBackground({ canvas }: { canvas: CollageProject['canvas'] }) {
 
 function SlotRenderer({
   slot,
+  isSelected,
 }: {
   slot: SlotSpec;
   canvas: CollageProject['canvas'];
+  isSelected: boolean;
 }) {
   const { shape, transform, media, border, shadow, width: slotWidth, height: slotHeight } = slot;
 
@@ -166,6 +175,30 @@ function SlotRenderer({
           color={border.color}
           style="stroke"
           strokeWidth={border.widthPx}
+        />
+      )}
+
+      {isSelected && shape.type === 'rect' && (
+        <RoundedRect
+          x={0}
+          y={0}
+          width={slotWidth}
+          height={slotHeight}
+          r={shape.rx}
+          color="#3B82F6"
+          style="stroke"
+          strokeWidth={24}
+        />
+      )}
+
+      {isSelected && shape.type === 'circle' && (
+        <Circle
+          cx={slotWidth / 2}
+          cy={slotHeight / 2}
+          r={Math.min(slotWidth, slotHeight) / 2}
+          color="#3B82F6"
+          style="stroke"
+          strokeWidth={24}
         />
       )}
     </Group>

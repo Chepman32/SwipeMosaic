@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -13,6 +13,7 @@ interface GestureCanvasProps {
   onPan?: (x: number, y: number) => void;
   onPinch?: (scale: number) => void;
   onRotate?: (rotation: number) => void;
+  onTap?: (x: number, y: number) => void;
   onDoubleTap?: () => void;
   onLongPress?: (x: number, y: number) => void;
 }
@@ -22,6 +23,7 @@ export default function GestureCanvas({
   onPan,
   onPinch,
   onRotate,
+  onTap,
   onDoubleTap,
   onLongPress,
 }: GestureCanvasProps) {
@@ -99,6 +101,14 @@ export default function GestureCanvas({
       }
     });
 
+  const singleTapGesture = Gesture.Tap()
+    .numberOfTaps(1)
+    .onEnd(e => {
+      if (onTap) {
+        runOnJS(onTap)(e.x, e.y);
+      }
+    });
+
   // Long press gesture
   const longPressGesture = Gesture.LongPress()
     .minDuration(500)
@@ -109,10 +119,11 @@ export default function GestureCanvas({
     });
 
   // Compose gestures
+  const tapGesture = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
   const composedGesture = Gesture.Simultaneous(
     panGesture,
     Gesture.Simultaneous(pinchGesture, rotationGesture),
-    doubleTapGesture,
+    tapGesture,
     longPressGesture,
   );
 

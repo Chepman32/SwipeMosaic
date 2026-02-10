@@ -16,6 +16,7 @@ import ProjectService from '../../services/ProjectService';
 import PhotoService from '../../services/PhotoService';
 import CanvasRenderer from '../../canvas/CanvasRenderer';
 import GestureCanvas from '../../components/GestureCanvas';
+import { CollageProject, SlotSpec } from '../../types/project';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Editor'>;
 type EditorRouteProp = RouteProp<RootStackParamList, 'Editor'>;
@@ -26,8 +27,17 @@ const CANVAS_HEIGHT = SCREEN_HEIGHT * 0.6;
 export default function EditorScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<EditorRouteProp>();
-  const { currentProject, setProject, updateSlot, undo, redo } = useEditorStore();
+  const {
+    currentProject,
+    selectedSlotId,
+    setProject,
+    selectSlot,
+    updateSlot,
+    undo,
+    redo,
+  } = useEditorStore();
   const [loading, setLoading] = useState(true);
+  const [swapSourceSlotId, setSwapSourceSlotId] = useState<string | null>(null);
   const hasRequestedInitialPhotos = useRef(false);
 
   const isNewProject = !route.params?.projectId;
@@ -65,6 +75,12 @@ export default function EditorScreen() {
     handleAddPhotos();
   }, [loading, isNewProject, currentProject]);
 
+  useEffect(() => {
+    if (!selectedSlotId) {
+      setSwapSourceSlotId(null);
+    }
+  }, [selectedSlotId]);
+
   const handleExport = () => {
     if (currentProject) {
       navigation.navigate('Export', { projectId: currentProject.id });
@@ -90,6 +106,89 @@ export default function EditorScreen() {
         Alert.alert('Saved', 'Project saved successfully');
       }
     }
+  };
+
+  const selectedSlot =
+    currentProject?.slots.find(slot => slot.id === selectedSlotId) ?? null;
+  const isSwapMode = swapSourceSlotId !== null;
+
+  const handleCanvasTap = async (x: number, y: number) => {
+    if (!currentProject) return;
+
+    const tappedSlot = findSlotAtPoint(currentProject, x, y);
+
+    if (!tappedSlot) {
+      selectSlot(null);
+      setSwapSourceSlotId(null);
+      return;
+    }
+
+    if (swapSourceSlotId) {
+      if (tappedSlot.id === swapSourceSlotId) {
+        return;
+      }
+
+      const sourceSlot = currentProject.slots.find(
+        slot => slot.id === swapSourceSlotId,
+      );
+      if (!sourceSlot) {
+        setSwapSourceSlotId(null);
+        return;
+      }
+
+      const sourceMedia = sourceSlot.media;
+      const targetMedia = tappedSlot.media;
+
+      updateSlot(sourceSlot.id, { media: targetMedia });
+      updateSlot(tappedSlot.id, { media: sourceMedia });
+      selectSlot(tappedSlot.id);
+      setSwapSourceSlotId(null);
+      return;
+    }
+
+    if (!tappedSlot.media) {
+      const photos = await PhotoService.pickPhotos(1);
+      if (photos.length > 0) {
+        updateSlot(tappedSlot.id, { media: photos[0] });
+      }
+      return;
+    }
+
+    selectSlot(tappedSlot.id);
+  };
+
+  const handleSwap = () => {
+    if (!selectedSlotId) return;
+    if (swapSourceSlotId) {
+      setSwapSourceSlotId(null);
+      return;
+    }
+    setSwapSourceSlotId(selectedSlotId);
+  };
+
+  const handleReplace = async () => {
+    if (!selectedSlotId) return;
+    const photos = await PhotoService.pickPhotos(1);
+    if (photos.length > 0) {
+      updateSlot(selectedSlotId, { media: photos[0] });
+    }
+    setSwapSourceSlotId(null);
+  };
+
+  const handleCrop = async () => {
+    if (!selectedSlotId) return;
+    const croppedPhoto = await PhotoService.pickPhotoForCrop();
+    if (croppedPhoto) {
+      updateSlot(selectedSlotId, { media: croppedPhoto });
+    }
+    setSwapSourceSlotId(null);
+  };
+
+  const handleRemove = () => {
+    if (!selectedSlotId) return;
+    updateSlot(selectedSlotId, { media: undefined, crop: undefined });
+    selectSlot(null);
+    setSwapSourceSlotId(null);
   };
 
   if (loading) {
@@ -126,6 +225,7 @@ export default function EditorScreen() {
       <View style={styles.canvas}>
         {currentProject ? (
           <GestureCanvas
+            onTap={handleCanvasTap}
             onDoubleTap={() => console.log('Double tap - fit to view')}
             onLongPress={(x, y) => console.log('Long press at', x, y)}
           >
@@ -133,6 +233,7 @@ export default function EditorScreen() {
               project={currentProject}
               width={SCREEN_WIDTH - 32}
               height={CANVAS_HEIGHT}
+              selectedSlotId={selectedSlotId}
             />
           </GestureCanvas>
         ) : (
@@ -143,28 +244,120 @@ export default function EditorScreen() {
       </View>
 
       <View style={styles.bottomPanel}>
-        <Text style={styles.panelTitle}>Tools</Text>
+        <Text style={styles.panelTitle}>
+          {isSwapMode ? 'Tap another tile to swap' : 'Tools'}
+        </Text>
         <View style={styles.toolsRow}>
-          <TouchableOpacity style={styles.toolButton} onPress={handleAddPhotos}>
-            <Text style={styles.toolIcon}>📷</Text>
-            <Text style={styles.toolLabel}>Photos</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.toolButton}>
-            <Text style={styles.toolIcon}>🎨</Text>
-            <Text style={styles.toolLabel}>Effects</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.toolButton}>
-            <Text style={styles.toolIcon}>📝</Text>
-            <Text style={styles.toolLabel}>Text</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.toolButton} onPress={handleSave}>
-            <Text style={styles.toolIcon}>💾</Text>
-            <Text style={styles.toolLabel}>Save</Text>
-          </TouchableOpacity>
+          {selectedSlot ? (
+            <>
+              <TouchableOpacity
+                style={[styles.toolButton, isSwapMode && styles.toolButtonActive]}
+                onPress={handleSwap}
+              >
+                <Text style={styles.toolIcon}>🔁</Text>
+                <Text style={styles.toolLabel}>Swap</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton} onPress={handleCrop}>
+                <Text style={styles.toolIcon}>✂️</Text>
+                <Text style={styles.toolLabel}>Crop</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton} onPress={handleReplace}>
+                <Text style={styles.toolIcon}>🖼️</Text>
+                <Text style={styles.toolLabel}>Replace</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton} onPress={handleRemove}>
+                <Text style={styles.toolIcon}>🗑️</Text>
+                <Text style={styles.toolLabel}>Remove</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity style={styles.toolButton} onPress={handleAddPhotos}>
+                <Text style={styles.toolIcon}>📷</Text>
+                <Text style={styles.toolLabel}>Photos</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton}>
+                <Text style={styles.toolIcon}>🎨</Text>
+                <Text style={styles.toolLabel}>Effects</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton}>
+                <Text style={styles.toolIcon}>📝</Text>
+                <Text style={styles.toolLabel}>Text</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.toolButton} onPress={handleSave}>
+                <Text style={styles.toolIcon}>💾</Text>
+                <Text style={styles.toolLabel}>Save</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
     </SafeAreaView>
   );
+}
+
+function findSlotAtPoint(
+  project: CollageProject,
+  tapX: number,
+  tapY: number,
+): SlotSpec | null {
+  const { canvas, slots } = project;
+
+  const scaleX = (SCREEN_WIDTH - 32) / canvas.widthPx;
+  const scaleY = CANVAS_HEIGHT / canvas.heightPx;
+  const canvasScale = Math.min(scaleX, scaleY);
+
+  const scaledWidth = canvas.widthPx * canvasScale;
+  const scaledHeight = canvas.heightPx * canvasScale;
+
+  const offsetX = ((SCREEN_WIDTH - 32) - scaledWidth) / 2;
+  const offsetY = (CANVAS_HEIGHT - scaledHeight) / 2;
+
+  const canvasX = (tapX - offsetX) / canvasScale;
+  const canvasY = (tapY - offsetY) / canvasScale;
+
+  if (
+    canvasX < 0 ||
+    canvasY < 0 ||
+    canvasX > canvas.widthPx ||
+    canvasY > canvas.heightPx
+  ) {
+    return null;
+  }
+
+  for (let i = slots.length - 1; i >= 0; i--) {
+    if (isPointInsideSlot(slots[i], canvasX, canvasY)) {
+      return slots[i];
+    }
+  }
+
+  return null;
+}
+
+function isPointInsideSlot(slot: SlotSpec, x: number, y: number): boolean {
+  const { transform, width, height, shape } = slot;
+  const scale = transform.scale || 1;
+  const rotation = (transform.rotationDeg * Math.PI) / 180;
+
+  const translatedX = x - transform.x;
+  const translatedY = y - transform.y;
+
+  const cos = Math.cos(-rotation);
+  const sin = Math.sin(-rotation);
+
+  const localX = (translatedX * cos - translatedY * sin) / scale;
+  const localY = (translatedX * sin + translatedY * cos) / scale;
+
+  if (shape.type === 'circle') {
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(width, height) / 2;
+    const dx = localX - cx;
+    const dy = localY - cy;
+    return dx * dx + dy * dy <= radius * radius;
+  }
+
+  return localX >= 0 && localY >= 0 && localX <= width && localY <= height;
 }
 
 const styles = StyleSheet.create({
@@ -246,6 +439,12 @@ const styles = StyleSheet.create({
   },
   toolButton: {
     alignItems: 'center',
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  toolButtonActive: {
+    backgroundColor: '#DBEAFE',
   },
   toolIcon: {
     fontSize: 32,

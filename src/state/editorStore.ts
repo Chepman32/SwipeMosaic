@@ -25,7 +25,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   selectedLayerId: null,
   historyIndex: -1,
 
-  setProject: (project) => set({ currentProject: project, historyIndex: project.history.length - 1 }),
+  setProject: (project) =>
+    set({
+      currentProject: project,
+      historyIndex: project.history.length - 1,
+      selectedSlotId: null,
+      selectedLayerId: null,
+    }),
 
   selectSlot: (id) => set({ selectedSlotId: id, selectedLayerId: null }),
 
